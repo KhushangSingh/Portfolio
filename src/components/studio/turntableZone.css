@@ -1,0 +1,170 @@
+.studio-turntable {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff4e8;
+  background: #1f1511;
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+.studio-turntable-room {
+  position: absolute;
+  width: max(100%, calc(100svh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.studio-turntable-room > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.studio-turntable-night { opacity: 0; transition: opacity .35s ease; }
+.studio-turntable[data-night] .studio-turntable-night { opacity: 1; }
+
+.studio-turntable-room button {
+  position: absolute;
+  border-radius: 10px;
+}
+
+.studio-turntable-room button:hover {
+  box-shadow: 0 0 0 2px #fff6e5bd inset;
+}
+
+.studio-turntable-pickup {
+  left: 16.5%;
+  top: 31%;
+  width: 24%;
+  height: 38%;
+}
+
+.studio-turntable-lamp { left: 3%; top: 27%; width: 12%; height: 23%; }
+.studio-turntable-crate { left: 72%; top: 70%; width: 14%; height: 15%; }
+
+.studio-turntable-pickup span, .studio-turntable-crate span {
+  display: inline-block;
+  padding: .45rem .65rem;
+  border: 1px solid #fce5d79c;
+  border-radius: 8px;
+  background: #251813ea;
+  color: #fff3e7;
+  font-size: .83rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px #0008;
+}
+
+.studio-turntable-footer {
+  position: absolute;
+  bottom: max(1.15rem, env(safe-area-inset-bottom));
+  left: 1.2rem;
+}
+
+.studio-turntable button:focus-visible {
+  outline: 2px solid #fff1dc;
+  outline-offset: 3px;
+}
+
+.studio-turntable-footer button, .studio-turntable-panel button {
+  padding: .53rem .72rem;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  background: #281d17;
+  color: #fff6ec;
+  font-size: .82rem;
+  font-weight: 680;
+}
+
+.studio-turntable-footer button:hover, .studio-turntable-panel button:hover { background: #4b3429; }
+
+.studio-turntable-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: .75rem;
+  background: #1c110dd1;
+  backdrop-filter: blur(5px);
+  perspective: 900px;
+}
+
+.studio-turntable-panel {
+  width: min(100%, 34rem);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  border: 1px solid #775243;
+  border-radius: 16px;
+  background: #201712;
+  box-shadow: 0 18px 55px #130904cf;
+}
+
+.studio-turntable-panel header,
+.studio-turntable-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.studio-turntable-panel h2 { font-size: clamp(1.2rem, 4vw, 1.65rem); font-weight: 780; }
+
+.studio-turntable-deck {
+  width: min(100%, 23rem, 53svh);
+  aspect-ratio: 232 / 208;
+  margin: .85rem auto;
+  overflow: hidden;
+  border: 1px solid #0009;
+  border-radius: 15px;
+  box-shadow: 0 9px 0 #633017, 0 17px 27px #0008;
+}
+
+.studio-turntable-controls strong, .studio-turntable-controls span { display: block; }
+.studio-turntable-controls span, .studio-turntable-hint { font-size: .8rem; color: #dfccbf; }
+.studio-turntable-rpm { display: flex; gap: .3rem; }
+.studio-turntable-panel button[aria-pressed="true"] { background: #664133; border-color: #b78263; }
+.studio-turntable-panel .studio-turntable-play { background: #d6420a; color: #fff; }
+.studio-turntable-panel .studio-turntable-play:hover { background: #af3507; }
+.studio-turntable-hint { margin-top: .7rem; }
+
+.studio-turntable-records {
+  display: grid;
+  gap: .4rem;
+  margin-top: .8rem;
+}
+
+.studio-turntable-records button { text-align: start; }
+.studio-turntable-records button::before {
+  display: inline-block;
+  width: .7rem;
+  height: .7rem;
+  margin-inline-end: .4rem;
+  border-radius: 50%;
+  background: var(--record-color);
+  content: "";
+}
+
+.studio-turntable-records button span { display: block; margin-top: .18rem; color: #e2cab9; font-weight: 500; }
+.studio-turntable-records p { padding: .35rem .12rem; font-size: .85rem; }
+
+.studio-turntable-footer .studio-turntable-mobile-crate { display: none; }
+
+@media (max-aspect-ratio: 1 / 1) {
+  .studio-turntable-room { width: max(185%, calc(100svh * 1.55)); translate: -28.5% -50%; }
+  .studio-turntable-room .studio-turntable-crate { display: none; }
+  .studio-turntable-footer .studio-turntable-mobile-crate { display: block; }
+  .studio-turntable-footer { right: 1rem; display: flex; justify-content: space-between; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-turntable-night { transition: none; }
+}

@@ -167,89 +167,12 @@
         .portfolio-loader__progress { translate: 0 .12em; }
       }
 
-      .portfolio-loader__glass {
-        position: absolute;
-        z-index: 2;
-        inset-block-start: 0;
-        inset-inline-start: 0;
-        inline-size: clamp(3rem, 8.4vw, 7.15rem);
-        aspect-ratio: 1;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 180ms ease-out;
-      }
-
-      .portfolio-loader__glass[data-scanning] { opacity: 1; }
-      .portfolio-loader[data-phase="expanding"] .portfolio-loader__glass { opacity: 0; }
-
-      .portfolio-loader__glass::before {
-        content: "";
-        position: absolute;
-        inset-inline-start: 78%;
-        inset-block-start: 75%;
-        inline-size: 54%;
-        block-size: 15%;
-        border: 1px solid #8a5b46;
-        border-radius: 0 35% 35% 0;
-        background: linear-gradient(180deg, #ab7659 0%, #43281e 29%, #211611 62%, #684735 100%);
-        box-shadow: inset -.28em 0 #a57353, 0 .15em .38em #180d08a6;
-        transform: rotate(40deg);
-        transform-origin: left center;
-      }
-
-      .portfolio-loader__lens {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        overflow: hidden;
-        isolation: isolate;
-        border: clamp(2px, .35vw, 5px) solid #72503e;
-        border-block-start-color: #c69775;
-        border-block-end-color: #38251d;
-        border-radius: 50%;
-        background: var(--loader-accent);
-        box-shadow: 0 0 0 1px #241810, 0 .2em .75em #1009038c, inset 0 0 .35em #6a230a;
-      }
-
-      .portfolio-loader__lens .portfolio-loader__reels {
-        position: absolute;
-        inset-block-start: 50%;
-        inset-inline-start: 50%;
-        color: #8e3518;
-        transform-origin: top left;
-      }
-
-      .portfolio-loader__lens::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        border-radius: inherit;
-        background: radial-gradient(ellipse at 31% 18%, #fff8d64d, transparent 42%);
-        box-shadow: inset 0 0 0 1px #ffe1b88c, inset 0 -.13em .45em #762a13a8;
-        pointer-events: none;
-      }
-
-      .portfolio-loader__lens-clue {
-        position: absolute;
-        z-index: 2;
-        color: #35150a;
-        font-size: clamp(.39rem, .74vw, .68rem);
-        font-weight: 800;
-        line-height: 1.05;
-        letter-spacing: .07em;
-        text-align: center;
-        text-transform: uppercase;
-        text-shadow: 0 0 .4em #ff9656, 0 0 .9em #ff9656;
-      }
-
       .portfolio-loader[data-phase="revealing"] {
         background: var(--loader-accent);
         animation: portfolio-loader-exit var(--loader-exit-time) ease-out both;
       }
 
-      .portfolio-loader[data-phase="revealing"] :is(.portfolio-loader__reels, .portfolio-loader__progress, .portfolio-loader__glass) {
+      .portfolio-loader[data-phase="revealing"] :is(.portfolio-loader__reels, .portfolio-loader__progress) {
         visibility: hidden;
       }
 
@@ -280,7 +203,6 @@
         .portfolio-loader__rolling,
         .portfolio-loader__letter { animation-timing-function: step-end; }
         .portfolio-loader__strip { animation: none; }
-        .portfolio-loader__glass { display: none; }
 
         .portfolio-loader__reel:not([data-locked]) { mask-image: none; }
         .portfolio-loader__reel:not([data-locked])::after { content: none; }
@@ -296,17 +218,20 @@
       <span class="portfolio-loader__announcement">Opening Khushang Singh’s portfolio</span>
       <div class="portfolio-loader__reels" aria-hidden="true"></div>
       <div class="portfolio-loader__progress" aria-hidden="true">0%</div>
-      <div class="portfolio-loader__glass" aria-hidden="true">
-        <div class="portfolio-loader__lens">
-          <span class="portfolio-loader__lens-clue">Look<br>closer</span>
-        </div>
-      </div>
     </div>
     <div id="root"></div>
     <script>
       (() => {
         const route = window.location.pathname.replace(/\/+$/, '').toLowerCase();
         if (route !== '' && route !== '/designer') return;
+
+        const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+        const startAtHero = isReload || !location.hash;
+        if (startAtHero) {
+          history.scrollRestoration = 'manual';
+          if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        }
 
         const name = 'KHUSHANG SINGH';
         const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -366,62 +291,13 @@
 
         const lockDuration = spinLeadIn + letterReels.length * lockInterval;
         const progressText = loader.querySelector('.portfolio-loader__progress');
-        const glass = loader.querySelector('.portfolio-loader__glass');
-        const lens = glass.querySelector('.portfolio-loader__lens');
-        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-        let magnifiedReels;
-        let magnifiedLetters = [];
-        let scanPoints = [];
-        let wordmark;
-        let glassSize;
         let detailsFrame;
-
-        function measureScanPath() {
-          if (loader.dataset.phase) return;
-
-          wordmark = reels.getBoundingClientRect();
-          glassSize = glass.offsetWidth;
-          magnifiedReels.style.inlineSize = `${wordmark.width}px`;
-          const surnameInitial = letterReels.indexOf(reels.lastElementChild.firstElementChild);
-
-          scanPoints = letterReels.slice(0, surnameInitial + 1).map((reel) => {
-            const { left, top, width, height } = reel.getBoundingClientRect();
-            return { x: left + width / 2, y: top + height / 2 };
-          });
-        }
-
-        function drawGlass(elapsed) {
-          const growDuration = 320;
-          const approachEnd = 500;
-          const growth = Math.min(1, elapsed / growDuration);
-          const growEase = 1 - (1 - growth) ** 3;
-          const approach = Math.min(1, Math.max(0, (elapsed - growDuration) / (approachEnd - growDuration)));
-          const glide = approach * approach * (3 - 2 * approach);
-          const scanProgress = Math.min(1, Math.max(0, (elapsed - approachEnd) / (lockDuration - approachEnd)));
-          const last = scanPoints.length - 1;
-          const position = scanProgress * scanProgress * (3 - 2 * scanProgress) * last;
-          const segment = Math.min(Math.floor(position), last - 1);
-          const blend = position - segment;
-          const from = scanPoints[segment];
-          const to = scanPoints[segment + 1];
-          const x = from.x + (to.x - from.x) * blend;
-          const y = from.y + (to.y - from.y) * blend;
-          const startX = Math.max(glassSize * .5 + 4, scanPoints[0].x - glassSize * .72);
-          const centerX = x + (startX - scanPoints[0].x) * (1 - glide);
-          const hover = glassSize * (.28 + .055 * Math.sin(Math.PI * blend) ** 2);
-          const scale = .035 + .965 * growEase;
-          const zoom = 2.6;
-
-          glass.style.transform = `translate3d(${centerX}px, ${y - hover}px, 0) translate(-50%, -50%) scale(${scale})`;
-          magnifiedReels.style.transform = `translate3d(${(wordmark.left - centerX) * zoom}px, ${(wordmark.top - y) * zoom}px, 0) scale(${zoom})`;
-        }
 
         function drawIntroDetails(now) {
           const elapsed = Math.max(0, now - startTime);
           const percent = Math.min(100, Math.floor(elapsed / lockDuration * 100));
           const label = `${percent}%`;
           if (progressText.textContent !== label) progressText.textContent = label;
-          if (scanPoints.length && !motionPreference.matches) drawGlass(elapsed);
           if (elapsed < lockDuration) detailsFrame = requestAnimationFrame(drawIntroDetails);
         }
 
@@ -439,6 +315,7 @@
         }
 
         function reveal() {
+          if (startAtHero) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
           loader.dataset.phase = 'revealing';
           document.dispatchEvent(new Event('portfolio-intro-finished'));
         }
@@ -481,12 +358,6 @@
           reel.querySelector('.portfolio-loader__rolling').remove();
           reel.dataset.locked = '';
 
-          const sample = magnifiedLetters[letterReels.indexOf(reel)];
-          if (sample) {
-            sample.querySelector('.portfolio-loader__rolling').remove();
-            sample.dataset.locked = '';
-          }
-
           if (reel === lastReel) {
             introReady = true;
             if (bootstrapReady) leave();
@@ -511,7 +382,6 @@
           if (event.target !== loader || event.animationName !== 'portfolio-loader-exit') return;
           document.removeEventListener('portfolio-bootstrap-ready', handleBootstrapReady);
           document.removeEventListener('visibilitychange', syncElapsedLocks);
-          window.removeEventListener('resize', measureScanPath);
           cancelAnimationFrame(detailsFrame);
           loader.remove();
         });
@@ -524,15 +394,6 @@
         const startTime = performance.now();
         loader.hidden = false;
 
-        if (!motionPreference.matches) {
-          magnifiedReels = reels.cloneNode(true);
-          magnifiedLetters = [...magnifiedReels.querySelectorAll('.portfolio-loader__reel')];
-          lens.prepend(magnifiedReels);
-          measureScanPath();
-          drawGlass(0);
-          glass.dataset.scanning = '';
-          window.addEventListener('resize', measureScanPath, { passive: true });
-        }
         detailsFrame = requestAnimationFrame(drawIntroDetails);
       })();
     </script>

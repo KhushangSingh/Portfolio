@@ -5,6 +5,7 @@ import 'lenis/dist/lenis.css';
 import Designer from './components/Designer';
 import PortfolioSummary from './components/PortfolioSummary';
 import GlobalHeader from './components/GlobalHeader';
+import PortfolioGuide from './components/portfolio-guide/PortfolioGuide';
 import { ActionCursor } from './components/ActionCursor';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { MusicProvider } from './context/MusicContext';
@@ -20,6 +21,17 @@ const Dashboard = lazy(() => import('./components/Dashboard'));
 function AppContent() {
   const { isDark } = useTheme();
   const location = useLocation();
+  const isPublicPortfolio = ['/', '/summary', OTAKU_CIRCLE_CASE_STUDY]
+    .includes(location.pathname.replace(/\/+$/, '') || '/');
+
+  useEffect(() => {
+    if (!isPublicPortfolio) return;
+    function preventTab(event) {
+      if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) event.preventDefault();
+    }
+    document.addEventListener('keydown', preventTab, true);
+    return () => document.removeEventListener('keydown', preventTab, true);
+  }, [isPublicPortfolio]);
 
   // Log anonymous visitor pageview on route change
   useEffect(() => {
@@ -47,7 +59,7 @@ function AppContent() {
   }, []);
 
   return (
-    <div className={`min-h-screen w-full transition-colors duration-500 font-sans selection:bg-[#ff4d00] selection:text-white cursor-crosshair ${
+    <div className={`${isPublicPortfolio ? 'portfolio-pointer-navigation ' : ''}min-h-screen w-full transition-colors duration-500 font-sans selection:bg-[#ff4d00] selection:text-white cursor-crosshair ${
       isDark ? 'bg-[#050505] text-white' : 'bg-[#F8F8F5] text-[#121212]'
     }`}>
       {/* Bespoke Social Platform Logo Cursor */}
@@ -57,7 +69,7 @@ function AppContent() {
       <GlobalHeader />
 
       {/* Main Experience with Clean Routing */}
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Designer />} />
           <Route path="/summary" element={<PortfolioSummary />} />
@@ -81,6 +93,7 @@ function AppContent() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {isPublicPortfolio && <PortfolioGuide />}
     </div>
   );
 }

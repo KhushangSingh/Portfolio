@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 /**
  * HangingSpiderman Component
@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
  *
  * Entrance Animation:
  * - Starts tucked behind the right-side anchor circle.
- * - Waits for an intentional 1-second delay after entering viewport before descending.
+ * - Waits for an intentional short delay after entering viewport before descending.
  * - Smoothly slides down on an extending tensile web line, hovering gracefully over the top border of the form.
  *
  * Micro-interactions:
@@ -23,9 +23,9 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
   };
 
   return (
-    <div 
+    <div
       className="absolute left-1/2 -translate-x-1/2 top-[82%] z-30 pointer-events-auto select-none"
-      style={{ 
+      style={{
         width: '135px',
         // Generous clipping box ensuring Spider-Man emerges cleanly from behind the circle
         clipPath: 'inset(0px -140px -420px -140px)'
@@ -33,15 +33,15 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
       onMouseEnter={triggerSway}
       onClick={triggerSway}
     >
-      {/* 1. WEB ANCHOR NODE (Sticks to circle rim after 1-second delay) */}
-      <motion.div
+      {/* 1. WEB ANCHOR NODE (Sticks to circle rim after short delay) */}
+      <Motion.div
         initial={{ scale: 0, opacity: 0 }}
         animate={shouldDescend ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0 }}
-        transition={{ duration: 0.28, delay: 1.05, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.28, delay: 0.8, ease: [0.16, 1, 0.3, 1] }}
         className="relative z-20"
       >
-        <svg 
-          viewBox="0 0 60 28" 
+        <svg
+          viewBox="0 0 60 28"
           className="w-12 h-6 -mt-1 mx-auto drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)] pointer-events-none"
           fill="none"
         >
@@ -52,10 +52,10 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
           {/* Central Web Node */}
           <ellipse cx="30" cy="18" rx="2.2" ry="1.8" fill="white" />
         </svg>
-      </motion.div>
+      </Motion.div>
 
       {/* 2. RAPPELLING DESCENT WRAPPER: Slides smoothly down 1 second after section is in view */}
-      <motion.div
+      <Motion.div
         initial={{ y: -160, opacity: 0 }}
         animate={shouldDescend ? { y: 0, opacity: 1 } : { y: -160, opacity: 0 }}
         transition={{
@@ -63,12 +63,12 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
           stiffness: 55,
           damping: 13,
           mass: 0.95,
-          delay: 1.15
+          delay: 0.9
         }}
         className="relative w-full flex flex-col items-center will-change-transform"
       >
         {/* Tensile silk web line: calibrated shorter length so Spider-Man sits above the form inputs */}
-        <motion.div 
+        <Motion.div
           initial={{ scaleY: 0.15 }}
           animate={shouldDescend ? { scaleY: 1 } : { scaleY: 0.15 }}
           transition={{
@@ -76,14 +76,14 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
             stiffness: 55,
             damping: 13,
             mass: 0.95,
-            delay: 1.15
+            delay: 0.9
           }}
           style={{ transformOrigin: 'top center' }}
-          className="w-[1.5px] h-10 sm:h-12 lg:h-14 bg-gradient-to-b from-white via-white/90 to-white/65 shadow-[0_0_3px_rgba(255,255,255,0.75)]" 
+          className="w-[1.5px] h-10 sm:h-12 lg:h-14 bg-gradient-to-b from-white via-white/90 to-white/65 shadow-[0_0_3px_rgba(255,255,255,0.75)]"
         />
 
         {/* 3. PENDULUM SWINGING SPIDER-MAN CONTAINER */}
-        <motion.div
+        <Motion.div
           className="relative w-full -mt-1 cursor-pointer flex flex-col items-center"
           style={{ transformOrigin: 'top center' }}
           animate={isSwinging ? {
@@ -110,8 +110,8 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
               draggable={false}
             />
           </div>
-        </motion.div>
-      </motion.div>
+        </Motion.div>
+      </Motion.div>
     </div>
   );
 }

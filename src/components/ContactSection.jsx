@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import ContactForm from './ContactForm';
 import HangingSpiderman from './HangingSpiderman';
@@ -98,7 +98,7 @@ export default function ContactSection() {
         {/* 1. TOP ROW: "Let's Connect." heading with Spider-Man anchor circle */}
         <div className="mb-12 sm:mb-16 relative pt-2 sm:pt-4">
           <div className="pr-4 md:pr-40">
-            <motion.h2 
+            <Motion.h2
               id="contact-heading"
               initial={{ opacity: 0, y: 35, filter: 'blur(14px)' }}
               whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -114,14 +114,14 @@ export default function ContactSection() {
               <span className="block text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black leading-[0.88] tracking-tighter text-[#ff5e1a] -mt-0.5 sm:-mt-1 font-sans">
                 Connect.
               </span>
-            </motion.h2>
+            </Motion.h2>
 
             <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-4 max-w-xl leading-relaxed font-sans">
               Send a direct message through the form below or reach out via official email. Inquiries route directly to Khushang's studio inbox.
             </p>
           </div>
           
-          <motion.div 
+          <Motion.div
             initial={{ opacity: 0, scale: 0.6, rotate: -25, filter: 'blur(10px)' }}
             whileInView={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
             viewport={{ once: true, margin: '-40px' }}
@@ -140,7 +140,7 @@ export default function ContactSection() {
               {/* Spider-Man hanging upside down and descending to gracefully overlap the form border */}
               <HangingSpiderman isDark={isDark} shouldDescend={isContactVisible} />
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
 
         {/* 2-Column Split: Context & Form */}
@@ -255,7 +255,7 @@ export default function ContactSection() {
           </div>
 
           {/* Right Column: Direct Form (7 cols) */}
-          <div className="lg:col-span-7">
+          <div className="pr-10 sm:pr-14 md:pr-[4.5rem] lg:col-span-7 lg:pr-20 xl:pr-16 min-[1600px]:pr-8 min-[1720px]:pr-3 min-[1840px]:pr-0">
             <ContactForm />
           </div>
 

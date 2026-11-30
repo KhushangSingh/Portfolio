@@ -1,111 +1,92 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useAnimationControls } from 'framer-motion';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion as Motion, AnimatePresence, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { playSoundEffect } from '../../utils/soundEffects';
 import MonitorOS from './MonitorOS';
-import BookshelfZone from './BookshelfZone';
+import PhotoBookshelfZone from './PhotoBookshelfZone';
 import VinylZone from './VinylZone';
 import ArtWallZone from './ArtWallZone';
 import BayWindowZone from './BayWindowZone';
 import ThinkingCouchZone from './ThinkingCouchZone';
+import './studioCloseups.css';
 
 // 6 Interactive Physical Zones with Deep 3D Spatial Trajectories
+const ROOM_ASPECT = 1672 / 941;
+const ENTER_DURATION = 0.56;
+const EXIT_DURATION = 0.39;
+const CAMERA_EASE = [0.22, 0.75, 0.22, 1];
 const ZONES = [
   {
     id: 'monitor',
+    narration: 'studioMonitor',
     title: 'Battlestation Monitor',
-    subtitle: 'Ultrawide Desktop OS (Day vs Night)',
     x: '84%',
-    y: '48%',
-    originX: '84%',
-    originY: '48%',
+    y: '43%',
     scale: 4.8,
     rotateX: 12,
     rotateY: -18,
     rotateZ: -3,
-    component: MonitorOS,
-    width: '18%',
-    height: '24%'
+    component: MonitorOS
   },
   {
     id: 'bookshelf',
+    narration: 'studioBooks',
     title: 'Floating Bookshelf',
-    subtitle: 'Pull-out Design & Philosophy Library',
-    x: '82%',
-    y: '20%',
-    originX: '82%',
-    originY: '20%',
+    x: '81%',
+    y: '27%',
     scale: 4.6,
     rotateX: -14,
     rotateY: -16,
     rotateZ: 2,
-    component: BookshelfZone,
-    width: '24%',
-    height: '14%'
+    component: PhotoBookshelfZone
   },
   {
     id: 'vinyl',
+    narration: 'studioVinyl',
     title: 'Left Side Table & Turntable',
-    subtitle: 'Audio-Technica Deck, Suzume Vinyl & Collectibles',
-    x: '17%',
+    x: '19%',
     y: '58%',
-    originX: '17%',
-    originY: '58%',
     scale: 4.9,
     rotateX: 18,
     rotateY: 20,
     rotateZ: 3,
-    component: VinylZone,
-    width: '20%',
-    height: '22%'
+    component: VinylZone
   },
   {
     id: 'artwall',
-    title: 'Artwork Pin-Board',
-    subtitle: 'Authentic Sketchbook & Design Prints',
-    x: '22%',
-    y: '32%',
-    originX: '22%',
-    originY: '32%',
+    narration: 'studioArt',
+    title: 'Art wall',
+    x: '17%',
+    y: '37%',
     scale: 4.5,
     rotateX: 6,
     rotateY: 18,
     rotateZ: -2,
-    component: ArtWallZone,
-    width: '22%',
-    height: '20%'
+    component: ArtWallZone
   },
   {
     id: 'window',
+    narration: 'studioWindow',
     title: 'San Francisco Bay Window',
-    subtitle: 'Sunlit Bridge & Night Neon Skyline',
-    x: '52%',
+    x: '51%',
     y: '34%',
-    originX: '52%',
-    originY: '34%',
     scale: 4.2,
     rotateX: 8,
     rotateY: -4,
     rotateZ: 1,
-    component: BayWindowZone,
-    width: '28%',
-    height: '28%'
+    component: BayWindowZone
   },
   {
     id: 'couch',
+    narration: 'studioNook',
     title: 'Thinking Nook',
-    subtitle: 'Steaming Coffee & Ideation Moleskine',
-    x: '45%',
-    y: '65%',
-    originX: '45%',
-    originY: '65%',
+    x: '46%',
+    y: '62%',
     scale: 4.6,
     rotateX: 16,
     rotateY: -6,
     rotateZ: -2,
-    component: ThinkingCouchZone,
-    width: '22%',
-    height: '22%'
+    component: ThinkingCouchZone
   }
 ];
 
@@ -113,9 +94,27 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
   const { isDark } = useTheme();
   const [activeZoneId, setActiveZoneId] = useState(null);
   const [isOverlayVisible, setIsOverlayVisible] = useState(false);
-  const [hoveredZoneId, setHoveredZoneId] = useState(null);
   const containerRef = useRef(null);
   const diveTimeoutRef = useRef(null);
+  const returningRef = useRef(false);
+  const [returning, setReturning] = useState(false);
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const measure = () => setFrame({ width: container.clientWidth, height: container.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keep the hotspots on the same image plane. Narrow screens need the full room to reach every object.
+  const sceneWidth = frame.width / frame.height < 1.5
+    ? frame.width
+    : Math.max(frame.width, frame.height * ROOM_ASPECT);
+  const sceneHeight = sceneWidth / ROOM_ASPECT;
 
   // Cinematic rack-focus ease-in and ease-out blur envelope controls
   const blurControls = useAnimationControls();
@@ -150,6 +149,10 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
 
   const activeZone = ZONES.find((z) => z.id === activeZoneId) || null;
   const ActiveComponent = activeZone?.component;
+  const destination = activeZone && !returning && !reducedMotion ? activeZone : null;
+  const zoom = destination?.scale ?? 1;
+  const panX = destination ? -(parseFloat(destination.x) / 100 - 0.5) * sceneWidth * zoom : 0;
+  const panY = destination ? -(parseFloat(destination.y) / 100 - 0.5) * sceneHeight * zoom : 0;
 
   // Zone dive trigger: dramatic camera zoom-in and 3D rotation first, then reveals closer look
   const handleZoneClick = (zoneId) => {
@@ -177,40 +180,41 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
     if (zoneId === 'monitor') {
       window.dispatchEvent(new CustomEvent('monitor-view-open'));
     } else {
-      window.dispatchEvent(new CustomEvent('studio-zone-open'));
+      window.dispatchEvent(new CustomEvent('studio-zone-open', { detail: zoneId }));
     }
 
-    // Let the 3D camera swooping zoom & rotation play out before displaying closer look
-    if (diveTimeoutRef.current) clearTimeout(diveTimeoutRef.current);
-    diveTimeoutRef.current = setTimeout(() => {
-      setIsOverlayVisible(true);
-    }, 750);
+    // Bring the workspace in as the camera approaches the object.
+    clearTimeout(diveTimeoutRef.current);
+    diveTimeoutRef.current = setTimeout(() => setIsOverlayVisible(true), reducedMotion ? 0 : 190);
   };
 
-  const handleStepBack = () => {
-    window.dispatchEvent(new CustomEvent('monitor-view-close'));
-    window.dispatchEvent(new CustomEvent('studio-zone-close'));
-    if (diveTimeoutRef.current) clearTimeout(diveTimeoutRef.current);
-    // Smoothly dissolve the closer look overlay first
+  const handleStepBack = useCallback(() => {
+    if (returningRef.current) return;
+    returningRef.current = true;
+    clearTimeout(diveTimeoutRef.current);
+    setReturning(true);
     setIsOverlayVisible(false);
 
-    // After overlay fades out, glide the camera smoothly back to overview position
-    setTimeout(() => {
+    diveTimeoutRef.current = setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('monitor-view-close'));
+      window.dispatchEvent(new CustomEvent('studio-zone-close'));
       setActiveZoneId(null);
-      if (onZoneStateChange) onZoneStateChange(false);
-    }, 280);
-  };
+      setReturning(false);
+      returningRef.current = false;
+      onZoneStateChange?.(false);
+    }, reducedMotion ? 0 : EXIT_DURATION * 1000);
+  }, [onZoneStateChange, reducedMotion]);
 
   // Escape key handler to smoothly step back
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && activeZoneId) {
+      if (e.key === 'Escape' && activeZoneId && !e.defaultPrevented && (activeZoneId !== 'window' || !isOverlayVisible)) {
         handleStepBack();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeZoneId]);
+  }, [activeZoneId, handleStepBack, isOverlayVisible]);
 
   // Clean up timeouts on unmount
   useEffect(() => {
@@ -218,7 +222,7 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
       if (diveTimeoutRef.current) clearTimeout(diveTimeoutRef.current);
       if (onZoneStateChange) onZoneStateChange(false);
     };
-  }, []);
+  }, [onZoneStateChange]);
 
   // Scroll lock: When any internal popup/zone is open, block all studio section & page scrolling
   useEffect(() => {
@@ -266,7 +270,7 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
     const handleScrollKeys = (e) => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
         const tagName = e.target.tagName?.toLowerCase();
-        if (tagName === 'input' || tagName === 'textarea') return;
+        if (['input', 'textarea', 'button'].includes(tagName)) return;
         let el = e.target;
         while (el && el !== document.body && el !== document.documentElement) {
           const style = window.getComputedStyle(el);
@@ -297,41 +301,43 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
   return (
     <div 
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden select-none flex items-center justify-center transition-colors duration-500 ${
+      className={`relative w-full h-full overflow-clip select-none flex items-center justify-center transition-colors duration-500 ${
         isDark ? 'bg-[#0A0A0A]' : 'bg-white'
       }`}
-      style={{ perspective: 1050 }}
+      style={{ backgroundColor: isDark ? '#221919' : '#b98251' }}
     >
       
       {/* ==============================================================
           3D SPATIAL CAMERA STAGE
           Deep cinematic 3D swoop, spatial rotation and high-scale zoom
           ============================================================== */}
-      <motion.div
+      <Motion.div
+        initial={false}
         animate={{
-          scale: activeZone ? activeZone.scale : 1,
-          rotateX: activeZone ? activeZone.rotateX : 0,
-          rotateY: activeZone ? activeZone.rotateY : 0,
-          rotateZ: activeZone ? (activeZone.rotateZ || 0) : 0,
-          transformOrigin: activeZone ? `${activeZone.originX} ${activeZone.originY}` : '50% 50%',
+          x: panX,
+          y: panY,
+          scale: zoom,
+          rotateX: destination ? destination.rotateX * 0.42 : 0,
+          rotateY: destination ? destination.rotateY * 0.42 : 0,
+          rotateZ: destination ? destination.rotateZ * 0.36 : 0,
         }}
-        transition={{
-          type: 'spring',
-          damping: 24,
-          stiffness: 85,
-          mass: 1.05
+        transition={{ duration: reducedMotion ? 0 : returning ? EXIT_DURATION : ENTER_DURATION, ease: CAMERA_EASE }}
+        className="relative shrink-0 will-change-transform"
+        style={{
+          width: sceneWidth || '100%',
+          height: sceneHeight || '100%',
+          transformPerspective: 1400,
+          transformStyle: 'preserve-3d',
         }}
-        className="relative w-full h-full will-change-transform flex items-center justify-center overflow-hidden"
-        style={{ transformStyle: 'preserve-3d' }}
       >
         {/* DUAL-THEME BASE STUDIO ILLUSTRATIONS WITH EASE-IN-OUT RACK-FOCUS DISSOLVE */}
-        <motion.div 
+        <Motion.div
           animate={blurControls}
           initial={{ filter: 'blur(0px)' }}
           className="absolute inset-0 w-full h-full pointer-events-none will-change-[filter]"
         >
           {/* Sunlit Daylight Studio */}
-          <motion.img
+          <Motion.img
             src="/images/sunlit_studio.png"
             alt="Khushang's Creative Bedroom Studio - Sunlit Daylight"
             animate={{
@@ -347,7 +353,7 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
           />
 
           {/* Neon Night Studio */}
-          <motion.img
+          <Motion.img
             src="/images/city_night_studio.png"
             alt="Khushang's Creative Bedroom Studio - Neon Night City"
             animate={{
@@ -363,7 +369,7 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
           />
 
           {/* Soft Twilight Veil */}
-          <motion.div 
+          <Motion.div
             animate={{
               opacity: isDark ? 0.25 : 0.20
             }}
@@ -379,107 +385,55 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
           />
 
           {/* Twilight Atmospheric Bloom Pulse during crossfade */}
-          <motion.div 
+          <Motion.div
             animate={bloomControls}
             initial={{ opacity: 0 }}
             className="absolute inset-0 pointer-events-none bg-black/35"
           />
-        </motion.div>
+        </Motion.div>
 
         {/* ==============================================================
             PHYSICAL ZONE HOTSPOTS (OVERVIEW MODE)
             Interactive tactile zones mapped on the illustration
             ============================================================== */}
         {!activeZone && (
-          <div className="absolute inset-0 z-20 pointer-events-auto">
-            {ZONES.map((zone) => {
-              const isHovered = hoveredZoneId === zone.id;
-              return (
-                <div
-                  key={zone.id}
-                  onClick={() => handleZoneClick(zone.id)}
-                  onMouseEnter={() => setHoveredZoneId(zone.id)}
-                  onMouseLeave={() => setHoveredZoneId(null)}
-                  style={{
-                    left: zone.x,
-                    top: zone.y,
-                    width: zone.width,
-                    height: zone.height,
-                    transform: 'translate(-50%, -50%)',
-                  }}
-                  className="absolute cursor-pointer flex items-center justify-center group"
-                >
-                  {/* Subtle target reticle bounding box on hover */}
-                  <div className={`absolute inset-0 rounded-2xl border-2 transition-all duration-300 ${
-                    isHovered 
-                      ? 'border-[#ff5e1a] bg-[#ff5e1a]/10 shadow-[0_0_25px_rgba(255,94,26,0.4)] scale-105' 
-                      : 'border-transparent bg-transparent'
-                  }`}>
-                    {/* Corner Reticle Brackets */}
-                    {isHovered && (
-                      <>
-                        <div className="absolute top-1 left-1 w-3 h-3 border-t-2 border-l-2 border-white pointer-events-none" />
-                        <div className="absolute top-1 right-1 w-3 h-3 border-t-2 border-r-2 border-white pointer-events-none" />
-                        <div className="absolute bottom-1 left-1 w-3 h-3 border-b-2 border-l-2 border-white pointer-events-none" />
-                        <div className="absolute bottom-1 right-1 w-3 h-3 border-b-2 border-r-2 border-white pointer-events-none" />
-                      </>
-                    )}
-                  </div>
-
-                  {/* Zone label */}
-                  <div className={`relative z-10 px-2.5 py-1.5 rounded-lg border shadow-2xl transition-all duration-300 flex items-center justify-center ${
-                    isHovered
-                      ? 'bg-[#ff5e1a] text-white border-white scale-125 shadow-[#ff5e1a]/80'
-                      : 'bg-black/75 text-[#ff5e1a] border-[#ff5e1a]/50 hover:bg-[#ff5e1a] hover:text-white'
-                  }`}>
-                    <span className="font-mono text-[10px] font-bold">{zone.title}</span>
-                  </div>
-
-                  {/* Clean Single-Line Hover Cue */}
-                  <AnimatePresence>
-                    {isHovered && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 4, scale: 0.95 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute -bottom-10 pointer-events-none whitespace-nowrap z-30"
-                      >
-                        <div className="px-3 py-1 rounded-lg bg-black/90 text-white font-mono text-[10px] font-bold border border-[#ff5e1a]/60 shadow-xl flex items-center gap-1.5">
-                          <span className="text-[#ff5e1a]">CLICK TO DIVE:</span>
-                          <span>{zone.title}</span>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
+          <div className="absolute inset-0 z-20 pointer-events-none">
+            {ZONES.map((zone) => (
+              <button key={zone.id} type="button" className="studio-room-marker" aria-label={zone.title}
+                data-minute-detail={zone.narration} data-minute-avoid style={{ left: zone.x, top: zone.y }}
+                onClick={() => handleZoneClick(zone.id)}>
+                <svg viewBox="0 0 32 39" width="27" height="32" aria-hidden="true">
+                  <path d="M16 1.5a13 13 0 0 0-13 13c0 8.3 10.4 19 12.4 22.4a.7.7 0 0 0 1.2 0C18.6 33.5 29 22.8 29 14.5a13 13 0 0 0-13-13Z"
+                    fill="#ffffff" stroke="#3b2420" strokeWidth="2.25" />
+                  <circle cx="16" cy="14.5" r="5" fill="#f35d29" stroke="#582c21" strokeWidth="1" />
+                </svg>
+              </button>
+            ))}
           </div>
         )}
 
-      </motion.div>
+      </Motion.div>
 
       {/* ==============================================================
           ACTIVE ZONE INTERACTIVE WORKSPACE OVERLAY
-          Dissolves in seamlessly AFTER the 3D camera completes its deep dive
+          Crossfades during camera travel
           ============================================================== */}
       <AnimatePresence>
         {activeZone && isOverlayVisible && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
+          <Motion.div
+            initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.975 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, scale: reducedMotion ? 1 : 0.985, transition: { duration: reducedMotion ? 0 : 0.23 } }}
+            transition={{ duration: reducedMotion ? 0 : 0.32, ease: [0.24, 0.6, 0.32, 1] }}
             onClick={(e) => {
               if (e.target === e.currentTarget) handleStepBack();
             }}
-            className={`absolute inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm cursor-pointer ${
-              activeZone.id === 'window' || activeZone.id === 'monitor' || activeZone.id === 'vinyl' ? 'p-0' : 'p-4'
+            className={`absolute inset-0 z-30 flex items-center justify-center bg-black/55 cursor-pointer ${
+              ['window', 'monitor', 'vinyl', 'bookshelf', 'artwall', 'couch'].includes(activeZone.id) ? 'p-0' : 'p-4'
             }`}
           >
-            {/* Minimalist Top-Right Close Button (for modal popup zones; window, monitor and vinyl provide their own integrated controls) */}
-            {activeZone.id !== 'window' && activeZone.id !== 'monitor' && activeZone.id !== 'vinyl' && (
+            {/* Zones with their own navigation handle dismissal. */}
+            {!['window', 'monitor', 'vinyl', 'bookshelf', 'artwall', 'couch'].includes(activeZone.id) && (
               <button
                 onClick={handleStepBack}
                 className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 p-2.5 rounded-full bg-black/85 hover:bg-[#ff5e1a] text-white/80 hover:text-white border border-white/20 hover:border-transparent transition-all shadow-2xl cursor-pointer group"
@@ -498,7 +452,7 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
                 <ActiveComponent onCloseZone={handleStepBack} />
               )}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 

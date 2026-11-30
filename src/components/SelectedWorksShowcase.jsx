@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { designData } from '../constants/data';
 import ProjectMockup from './ProjectMockup';
@@ -14,9 +14,6 @@ const TOP_PROJECTS = [
     title: "OtakuCircle",
     subtitle: "Community & Anime Discovery · Full Stack SaaS",
     desc: "A full social platform for anime enthusiasts to browse, review and track their journey with friends. Designed an immersive obsidian dark UI with frosted glassmorphism, smart search by scenario and AI vibe-based recommendation architecture.",
-    tags: ["SaaS platform", "Social discovery", "Design tokens"],
-    footerNote: "End-to-end flows, dark mode tokens & responsive web application",
-    accent: "#10b981"
   },
   {
     id: 4,
@@ -24,9 +21,6 @@ const TOP_PROJECTS = [
     title: "ClanForge",
     subtitle: "Team Discovery · Community Events",
     desc: "Browse clans for hackathons, sports, gaming and other activities. Request to join an existing clan or start one and review applications as a host.",
-    tags: ["Clan discovery", "Join requests", "Roster management"],
-    footerNote: "Category filters and host approval workflows",
-    accent: "#ff6f00"
   },
   {
     id: 3,
@@ -34,9 +28,6 @@ const TOP_PROJECTS = [
     title: "Ledgerly",
     subtitle: "High-Speed Resource Library · Asset Vault",
     desc: "A centralized digital library built to eliminate the chaos of scattered bookmarks. Provides a structured environment where developers and designers can discover curated domain-specific tools and maintain personalized repositories for instant access.",
-    tags: ["Tool vault", "Resource curation", "React architecture"],
-    footerNote: "High-speed retrieval architecture, token design & interactive vaults",
-    accent: "#f97316"
   }
 ].map(project => {
   const details = portfolioProjects.find(({ id }) => id === project.rawId);
@@ -240,14 +231,14 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                 Left-aligned with the project cards below
                 ============================================================== */}
             <div className="w-full max-w-[1160px] px-3 sm:px-6 md:px-8 pt-5 sm:pt-6 md:pt-7 pb-1 sm:pb-2 z-20 flex items-center justify-between pointer-events-none">
-              <motion.h2 
+              <Motion.h2
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
                 className="text-3xl sm:text-4xl md:text-5xl lg:text-[46px] font-bold tracking-tight leading-none text-white select-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
               >
                 Selected Works
-              </motion.h2>
+              </Motion.h2>
             </div>
 
             {/* ==============================================================
@@ -344,7 +335,7 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
         <div className="w-full md:w-[46%] lg:w-[44%] flex flex-col justify-between text-left z-10 py-1.5 sm:py-2">
           
           {/* 2. Bold Project Title */}
-          <h3 className="text-2xl sm:text-3xl md:text-3xl lg:text-[40px] font-bold tracking-tight leading-[1.04] text-neutral-900 mb-1 sm:mb-1.5">
+          <h3 className="text-[clamp(2rem,5vw,4.6rem)] font-bold tracking-tight leading-[1.04] text-neutral-900 mb-1 sm:mb-1.5">
             {project.title}
           </h3>
 
@@ -358,31 +349,17 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
             {project.desc}
           </p>
 
-          {/* 5. Minimal Horizontal Tags */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-3.5 sm:mb-5">
-            {project.tags.map((tag, idx) => (
-              <span
-                key={idx}
-                className="px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md text-[10px] sm:text-[11px] font-mono border border-neutral-300/80 bg-neutral-100/90 text-neutral-700 shadow-xs"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-
-          {/* 6. Footer Note with Bullet & Direct Case Study Trigger */}
-          <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-neutral-200/90 w-full">
-            <div className="flex items-center gap-2 text-[11px] sm:text-xs text-neutral-500 font-sans">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-              <span className="line-clamp-1">{project.footerNote}</span>
-            </div>
-
+          <div className="border-t border-neutral-300/80 pt-2.5 sm:pt-3">
             <button
+              type="button"
               onClick={() => onOpenCaseStudy(project.rawId)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider text-[#ff5e1a] hover:bg-[#ff5e1a]/10 transition-all cursor-pointer flex-shrink-0"
-              title="Open full interactive case study"
+              className="group inline-flex min-h-11 items-center gap-2.5 rounded-md px-2 text-base font-bold text-[#9e3109] transition-colors hover:bg-[#ff5e1a]/10 sm:text-lg md:text-xl"
             >
-              <span>Explore</span>
+              View details
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
+                className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <path d="M5 19 19 5M7 5h12v12" />
+              </svg>
             </button>
           </div>
 
@@ -390,6 +367,7 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
 
         <div className="flex w-full min-w-0 items-center justify-center md:w-[54%] lg:w-[56%]">
           <ProjectMockup
+            variant="xdr"
             src={project.image}
             alt={`${project.title} interface preview`}
             videoSrc={project.previewVideo}
@@ -403,4 +381,3 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
     </div>
   );
 }
-

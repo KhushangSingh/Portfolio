@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import BrandMark from '../BrandMark';
 import MacAppIcon from './MacAppIcon';
-import { motion, AnimatePresence } from 'framer-motion';
+import StudioAppWindow from './StudioAppWindow';
+import { workshopApps } from './monitorApps';
+import './studioMonitor.css';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { playSoundEffect } from '../../utils/soundEffects';
 
@@ -10,28 +13,16 @@ export default function MonitorOS({ onCloseZone }) {
   const [time, setTime] = useState('9:41 AM');
   const [dateStr, setDateStr] = useState('Tue Nov 23');
   const [isPoweringOff, setIsPoweringOff] = useState(false);
+  const [shutdown, setShutdown] = useState(false);
+  const [openMenu, setOpenMenu] = useState('');
+  const [restored, setRestored] = useState([]);
+  const monitorRef = useRef(null);
+  const powerTimer = useRef(null);
 
-  // Window Stacking and Focus State
-  const [windowOrder, setWindowOrder] = useState(['maps', 'safari', 'messages']);
-  const [activeApp, setActiveApp] = useState('messages');
-  const [openWindows, setOpenWindows] = useState({
-    maps: true,
-    safari: true,
-    messages: true,
-    vscode: false,
-    spotify: false,
-    figma: false,
-    terminal: false,
-  });
-  const [minimizedWindows, setMinimizedWindows] = useState({
-    maps: false,
-    safari: false,
-    messages: false,
-    vscode: false,
-    spotify: false,
-    figma: false,
-    terminal: false,
-  });
+  const [windowOrder, setWindowOrder] = useState(['maps', 'finder']);
+  const [activeApp, setActiveApp] = useState('finder');
+  const [openWindows, setOpenWindows] = useState({ maps: true, finder: true });
+  const [minimizedWindows, setMinimizedWindows] = useState({});
   const [maximizedWindows, setMaximizedWindows] = useState({});
 
   // Control Center & System Flyouts
@@ -77,20 +68,11 @@ export default function MonitorOS({ onCloseZone }) {
   const messagesEndRef = useRef(null);
 
   // Safari State
-  const [safariUrl, setSafariUrl] = useState('khushang.design');
-
-  // VS Code State
-  const [codeFile, setCodeFile] = useState('Hero.jsx');
-
-  // Spotify / Audio State
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
   // Broadcast monitor view lifecycle to parent layout
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('monitor-view-open'));
-    return () => {
-      window.dispatchEvent(new CustomEvent('monitor-view-close'));
-    };
+    monitorRef.current?.focus({ preventScroll: true });
+    return () => clearTimeout(powerTimer.current);
   }, []);
 
   // Update clock every 10 seconds
@@ -115,38 +97,32 @@ export default function MonitorOS({ onCloseZone }) {
     }
   }, [chatMessages]);
 
-  // Power Off Handler
-  const handlePowerOff = () => {
-    playSoundEffect('close');
-    setIsPoweringOff(true);
-    window.dispatchEvent(new CustomEvent('monitor-view-close'));
-    setTimeout(() => {
-      if (onCloseZone) onCloseZone();
-    }, 280);
-  };
+  function requestShutdown() {
+    setIsAppleMenuOpen(false);
+    setIsControlCenterOpen(false);
+    setOpenMenu('');
+    setShutdown(true);
+  }
 
-  // Keyboard shortcut: Escape powers off
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        if (isAboutMacOpen) {
-          setIsAboutMacOpen(false);
-          return;
-        }
-        if (isControlCenterOpen) {
-          setIsControlCenterOpen(false);
-          return;
-        }
-        if (isAppleMenuOpen) {
-          setIsAppleMenuOpen(false);
-          return;
-        }
-        handlePowerOff();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAboutMacOpen, isControlCenterOpen, isAppleMenuOpen]);
+  function handlePowerOff() {
+    if (isPoweringOff) return;
+    playSoundEffect('close');
+    setShutdown(false);
+    setIsPoweringOff(true);
+    powerTimer.current = setTimeout(() => onCloseZone?.(), 280);
+  }
+
+  function handleMonitorKey(event) {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (shutdown) setShutdown(false);
+    else if (isAboutMacOpen) setIsAboutMacOpen(false);
+    else if (isControlCenterOpen) setIsControlCenterOpen(false);
+    else if (isAppleMenuOpen) setIsAppleMenuOpen(false);
+    else if (openMenu) setOpenMenu('');
+    else handlePowerOff();
+  }
 
   // Window Focus & Bring to Front
   const bringToFront = (id) => {
@@ -194,10 +170,6 @@ export default function MonitorOS({ onCloseZone }) {
   // Dock App Click Handler
   const handleDockClick = (id) => {
     playSoundEffect('open');
-    if (id === 'trash') {
-      playSoundEffect('select');
-      return;
-    }
     if (id === 'settings') {
       setIsControlCenterOpen(prev => !prev);
       return;
@@ -237,14 +209,14 @@ export default function MonitorOS({ onCloseZone }) {
 
     // Simulated reciprocal response
     setTimeout(() => {
-      let reply = "Sounds exciting! Let's connect on LinkedIn: linkedin.com/in/khushang-sharma";
+      let reply = "Sounds exciting! Let's connect on LinkedIn: linkedin.com/in/khushangsingh2004";
       const lower = userText.toLowerCase();
       if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
         reply = "Hey! Great to connect with you. Which of Khushang's projects caught your eye first?";
       } else if (lower.includes('work') || lower.includes('hire') || lower.includes('role') || lower.includes('job')) {
-        reply = "Khushang is open to senior product design and frontend engineering roles. Feel free to reach out directly via khushang.sharma@gmail.com";
+        reply = "Khushang is open to product design and frontend engineering roles. Feel free to reach out directly via khushang8508@gmail.com";
       } else if (lower.includes('otakucircle') || lower.includes('anime') || lower.includes('manga')) {
-        reply = "OtakuCircle has reached over 120,000 active readers with real-time vector reader mechanics and zero frame lag.";
+        reply = "OtakuCircle is an anime discovery and tracking project. You can see its screens in the design boards.";
       }
       setChatMessages(prev => [
         ...prev,
@@ -261,39 +233,55 @@ export default function MonitorOS({ onCloseZone }) {
 
   // Standard macOS Dock Application Roster
   const dockApps = [
-    { id: 'finder', name: 'Finder' },
+    workshopApps[0],
     { id: 'safari', name: 'Safari' },
-    { id: 'messages', name: 'Messages', badge: 1 },
+    { id: 'messages', name: 'Messages' },
     { id: 'maps', name: 'Maps' },
-    { id: 'figma', name: 'Figma' },
-    { id: 'vscode', name: 'VS Code' },
-    { id: 'spotify', name: 'Spotify' },
-    { id: 'terminal', name: 'Terminal' },
+    ...workshopApps.slice(1, -1),
     { id: 'settings', name: 'System Settings' },
-    { id: 'trash', name: 'Trash' },
+    workshopApps.at(-1),
+  ];
+  const appDisplayName = dockApps.find((app) => app.id === activeApp)?.name || 'Finder';
+  const windowIsOpen = Boolean(openWindows[activeApp] && !minimizedWindows[activeApp]);
+  const menus = [
+    ['File', [
+      ['Open studio files', () => bringToFront('finder')],
+      ['Close window', () => handleCloseWindow(activeApp), !windowIsOpen],
+    ]],
+    ['Edit', [
+      ['Open project notes', () => bringToFront('notes')],
+      ['Review deleted drafts', () => bringToFront('trash')],
+    ]],
+    ['View', [
+      [maximizedWindows[activeApp] ? 'Restore window size' : 'Maximize window', () => handleMaximizeWindow(activeApp), !windowIsOpen],
+      [isDark ? 'Switch to daylight' : 'Switch to night', toggleTheme],
+    ]],
+    ['Go', [
+      ['Design boards', () => bringToFront('figma')],
+      ['Code workspace', () => bringToFront('antigravity')],
+      ['Study location', () => bringToFront('maps')],
+      ['Music library', () => bringToFront('spotify')],
+    ]],
+    ['Window', [
+      ['Minimize active window', () => handleMinimizeWindow(activeApp), !windowIsOpen],
+      ...windowOrder.filter((id) => openWindows[id]).map((id) => [dockApps.find((app) => app.id === id)?.name, () => bringToFront(id)]),
+    ]],
+    ['Help', [
+      ['About Studio Desktop', () => setIsAboutMacOpen(true)],
+      ['Open workspace notes', () => bringToFront('notes')],
+    ]],
   ];
 
-  const appDisplayName = {
-    finder: 'Finder',
-    safari: 'Safari',
-    messages: 'Messages',
-    maps: 'Maps',
-    figma: 'Figma',
-    vscode: 'Code',
-    spotify: 'Spotify',
-    terminal: 'Terminal',
-    settings: 'Settings',
-  }[activeApp] || 'Studio';
-
   return (
-    <div 
-      className="relative w-full h-full flex flex-col overflow-hidden select-none font-sans"
+    <div ref={monitorRef} tabIndex={-1} onKeyDownCapture={handleMonitorKey} data-night={isDark || undefined}
+      className="studio-monitor relative w-full h-full flex flex-col overflow-hidden select-none font-sans"
       style={{
         filter: `brightness(${displayBrightness}%)`
       }}
       onClick={() => {
         if (isAppleMenuOpen) setIsAppleMenuOpen(false);
         if (isControlCenterOpen) setIsControlCenterOpen(false);
+        if (openMenu) setOpenMenu('');
       }}
     >
       {/* ==============================================================
@@ -301,12 +289,12 @@ export default function MonitorOS({ onCloseZone }) {
           High-resolution misty mountain ridges floating over a sea of clouds
           ============================================================== */}
       <div className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden">
-        <img 
-          src="/images/studio/macos_mountain_wallpaper.webp" 
-          alt="macOS Mountain Desktop Wallpaper" 
+        <img
+          src="/images/studio/macos_mountain_wallpaper.webp"
+          alt="macOS Mountain Desktop Wallpaper"
           className={`w-full h-full object-cover object-center transition-all duration-700 ${
-            isDark 
-              ? 'brightness-[0.68] contrast-[1.12] saturate-[0.88] hue-rotate-[8deg]' 
+            isDark
+              ? 'brightness-[0.68] contrast-[1.12] saturate-[0.88] hue-rotate-[8deg]'
               : 'brightness-[0.98] contrast-[1.02]'
           }`}
           loading="eager"
@@ -318,9 +306,9 @@ export default function MonitorOS({ onCloseZone }) {
       {/* ==============================================================
           TOP TRANSLUCENT MACOS MENU BAR
           ============================================================== */}
-      <header className={`w-full h-7 sm:h-7.5 px-3 sm:px-4.5 flex items-center justify-between text-[11px] sm:text-[12px] font-sans backdrop-blur-2xl border-b z-50 shrink-0 select-none ${
-        isDark 
-          ? 'bg-black/40 border-white/10 text-white/90' 
+      <header className={`monitor-menu-bar w-full px-3 sm:px-4.5 flex items-center justify-between text-[11px] sm:text-[12px] font-sans backdrop-blur-2xl border-b z-50 shrink-0 select-none ${
+        isDark
+          ? 'bg-black/40 border-white/10 text-white/90'
           : 'bg-white/60 border-black/10 text-neutral-900'
       }`}>
         {/* Left Side: Apple Logo + Active App Name + System Menus */}
@@ -331,6 +319,7 @@ export default function MonitorOS({ onCloseZone }) {
               onClick={(e) => {
                 e.stopPropagation();
                 setIsAppleMenuOpen(!isAppleMenuOpen);
+                setOpenMenu('');
                 setIsControlCenterOpen(false);
               }}
               className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/15 transition-colors cursor-pointer outline-none flex items-center"
@@ -344,7 +333,7 @@ export default function MonitorOS({ onCloseZone }) {
             {/* Apple Menu Flyout */}
             <AnimatePresence>
               {isAppleMenuOpen && (
-                <motion.div
+                <Motion.div
                   initial={{ opacity: 0, y: -4, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
@@ -361,7 +350,7 @@ export default function MonitorOS({ onCloseZone }) {
                     }}
                     className="w-full px-3.5 py-1 text-left hover:bg-[#ff5e1a] hover:text-white transition-colors cursor-pointer"
                   >
-                    About This Mac
+                    About Studio Desktop
                   </button>
                   <div className="h-px bg-black/10 dark:bg-white/10 my-1 mx-2" />
                   <button
@@ -384,28 +373,40 @@ export default function MonitorOS({ onCloseZone }) {
                   </button>
                   <div className="h-px bg-black/10 dark:bg-white/10 my-1 mx-2" />
                   <button
-                    onClick={handlePowerOff}
+                    onClick={requestShutdown}
                     className="w-full px-3.5 py-1 text-left text-red-500 hover:bg-red-500 hover:text-white transition-colors cursor-pointer font-medium"
                   >
-                    Shut Down Monitor
+                    Shut Down…
                   </button>
-                </motion.div>
+                </Motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Active Application Name */}
+          {/* Active application */}
           <span className="font-bold tracking-tight">{appDisplayName}</span>
 
-          {/* System Menus */}
-          <nav className="hidden md:flex items-center gap-3.5 opacity-80">
-            <span className="hover:opacity-100 cursor-pointer">File</span>
-            <span className="hover:opacity-100 cursor-pointer">Edit</span>
-            <span className="hover:opacity-100 cursor-pointer">View</span>
-            <span className="hover:opacity-100 cursor-pointer">Window</span>
-            <span className="hover:opacity-100 cursor-pointer">Help</span>
-          </nav>
         </div>
+        <nav className="monitor-menus" aria-label="Desktop menus">
+          {menus.map(([name, actions]) => (
+            <div key={name} className="relative">
+              <button type="button" aria-expanded={name === openMenu} onClick={(event) => {
+                event.stopPropagation();
+                setOpenMenu(name === openMenu ? '' : name);
+                setIsAppleMenuOpen(false);
+                setIsControlCenterOpen(false);
+              }}>{name}</button>
+              {name === openMenu && <div className="monitor-menu-panel" onClick={(event) => event.stopPropagation()}>
+                {actions.map(([label, invoke, disabled], index) => (
+                  <button key={`${label}-${index}`} type="button" disabled={disabled} onClick={() => {
+                    setOpenMenu('');
+                    invoke();
+                  }}>{label}</button>
+                ))}
+              </div>}
+            </div>
+          ))}
+        </nav>
 
         {/* Right Side: Battery, Wi-Fi, Control Center, Time, Power Off */}
         <div className="flex items-center gap-3 sm:gap-3.5">
@@ -432,6 +433,7 @@ export default function MonitorOS({ onCloseZone }) {
               e.stopPropagation();
               setIsControlCenterOpen(!isControlCenterOpen);
               setIsAppleMenuOpen(false);
+              setOpenMenu('');
             }}
             className={`p-1 rounded transition-colors cursor-pointer outline-none ${
               isControlCenterOpen ? 'bg-black/15 dark:bg-white/20' : 'hover:bg-black/10 dark:hover:bg-white/10'
@@ -454,14 +456,7 @@ export default function MonitorOS({ onCloseZone }) {
             <span>{time}</span>
           </div>
 
-          {/* Sleek macOS Sleep / Power Off Button */}
-          <button
-            onClick={handlePowerOff}
-            className="flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/15 hover:bg-red-500 text-red-500 hover:text-white transition-all text-[10px] font-semibold cursor-pointer border border-red-500/30 hover:border-transparent active:scale-95"
-            title="Sleep monitor and return to studio"
-          >
-            <span>Power Off</span>
-          </button>
+
         </div>
       </header>
 
@@ -470,14 +465,14 @@ export default function MonitorOS({ onCloseZone }) {
           ============================================================== */}
       <AnimatePresence>
         {isControlCenterOpen && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
             className={`absolute top-9 right-3 w-80 rounded-2xl p-3 shadow-2xl border backdrop-blur-2xl z-50 flex flex-col gap-2.5 text-xs select-none ${
-              isDark 
-                ? 'bg-neutral-900/90 border-white/15 text-white shadow-black/80' 
+              isDark
+                ? 'bg-neutral-900/90 border-white/15 text-white shadow-black/80'
                 : 'bg-white/90 border-black/15 text-neutral-900 shadow-neutral-900/20'
             }`}
             onClick={(e) => e.stopPropagation()}
@@ -531,8 +526,8 @@ export default function MonitorOS({ onCloseZone }) {
                 <button
                   onClick={() => setFocusModeEnabled(!focusModeEnabled)}
                   className={`p-2.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer ${
-                    focusModeEnabled 
-                      ? 'bg-[#5856D6] text-white border-transparent' 
+                    focusModeEnabled
+                      ? 'bg-[#5856D6] text-white border-transparent'
                       : isDark ? 'bg-white/5 border-white/10' : 'bg-black/5 border-black/10'
                   }`}
                 >
@@ -588,28 +583,12 @@ export default function MonitorOS({ onCloseZone }) {
               />
             </div>
 
-            {/* Now Playing Widget */}
-            <div className={`p-2.5 rounded-xl border flex items-center justify-between ${
-              isDark ? 'bg-white/5 border-white/10' : 'bg-black/5 border-black/10'
-            }`}>
-              <div className="flex items-center gap-2.5 truncate">
-                <MacAppIcon name="spotify" className="w-9 h-9" />
-                <div className="truncate">
-                  <div className="font-bold text-[11px] truncate">Tokyo Twilight Chill Beats</div>
-                  <div className="text-[10px] opacity-60 truncate">Khushang Sharma</div>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  playSoundEffect('select');
-                  setIsPlayingAudio(!isPlayingAudio);
-                }}
-                className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 font-bold text-xs"
-              >
-                {isPlayingAudio ? 'Pause' : 'Play'}
-              </button>
-            </div>
-          </motion.div>
+            <button type="button" className="p-2.5 rounded-xl border flex items-center gap-2.5"
+              onClick={() => { setIsControlCenterOpen(false); bringToFront('spotify'); }}>
+              <MacAppIcon name="spotify" className="w-8 h-8" /> Browse studio playlists
+            </button>
+
+          </Motion.div>
         )}
       </AnimatePresence>
 
@@ -618,7 +597,7 @@ export default function MonitorOS({ onCloseZone }) {
           ============================================================== */}
       <AnimatePresence>
         {isAboutMacOpen && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -632,26 +611,10 @@ export default function MonitorOS({ onCloseZone }) {
               onClick={(e) => e.stopPropagation()}
             >
               <MacAppIcon name="finder" className="w-16 h-16 mb-3" />
-              <h2 className="text-base font-bold">MacBook Pro 16-inch</h2>
-              <div className="text-xs opacity-60 mb-3">Studio Edition · 2026</div>
-              <div className="w-full text-left text-xs space-y-1.5 py-2.5 border-y border-black/10 dark:border-white/10 mb-4">
-                <div className="flex justify-between">
-                  <span className="opacity-60">Chip</span>
-                  <span className="font-medium">Apple M3 Max</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="opacity-60">Memory</span>
-                  <span className="font-medium">64 GB Unified Memory</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="opacity-60">macOS</span>
-                  <span className="font-medium">Sonoma 14.4</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="opacity-60">Host</span>
-                  <span className="font-medium text-[#ff5e1a]">Khushang Sharma</span>
-                </div>
-              </div>
+              <h2 className="text-base font-bold">Studio Desktop</h2>
+              <p className="mb-4 mt-1 text-sm opacity-70">
+                Khushang Singh?s interactive studio workspace.
+              </p>
               <button
                 onClick={() => setIsAboutMacOpen(false)}
                 className="px-4 py-1.5 rounded-lg bg-[#ff5e1a] text-white font-semibold text-xs hover:brightness-110 cursor-pointer"
@@ -659,7 +622,7 @@ export default function MonitorOS({ onCloseZone }) {
                 Close
               </button>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
 
@@ -675,7 +638,7 @@ export default function MonitorOS({ onCloseZone }) {
             WINDOW 1: APPLE MAPS (UPPER LEFT)
             ------------------------------------------------------------ */}
         {openWindows.maps && !minimizedWindows.maps && (
-          <motion.div
+          <Motion.div
             drag
             dragMomentum={false}
             onMouseDown={() => bringToFront('maps')}
@@ -685,13 +648,13 @@ export default function MonitorOS({ onCloseZone }) {
             initial={{ opacity: 0, scale: 0.94, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className={`absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
-              maximizedWindows.maps 
-                ? 'inset-2 sm:inset-4 w-auto h-auto' 
+            className={`monitor-existing-window absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
+              maximizedWindows.maps
+                ? 'inset-2 sm:inset-4 w-auto h-auto'
                 : 'left-2 sm:left-6 md:left-10 top-2 sm:top-5 w-[94%] sm:w-[460px] md:w-[500px] h-[340px] sm:h-[390px]'
             } ${
-              isDark 
-                ? 'bg-neutral-900/95 border-white/15 text-white shadow-black/70' 
+              isDark
+                ? 'bg-neutral-900/95 border-white/15 text-white shadow-black/70'
                 : 'bg-white/95 border-black/15 text-neutral-900 shadow-neutral-900/20'
             }`}
           >
@@ -726,7 +689,7 @@ export default function MonitorOS({ onCloseZone }) {
                 isDark ? 'bg-black/40 border-white/10 text-white' : 'bg-white border-black/10 text-neutral-800'
               }`}>
                 <span className="opacity-50">Search:</span>
-                <span className="truncate font-medium">Vellore, Tamil Nadu · Working Globally</span>
+                <span className="truncate font-medium">Vellore, Tamil Nadu, India</span>
               </div>
 
               <div className="flex items-center gap-1.5 text-[10px] opacity-75 font-medium">
@@ -744,10 +707,9 @@ export default function MonitorOS({ onCloseZone }) {
                 <div>
                   <div className="text-[10px] uppercase font-bold opacity-50 mb-1">Favorites</div>
                   <div className="space-y-0.5">
-                    <div className="px-2 py-1 rounded-md bg-[#007AFF] text-white font-medium">Studio Lab</div>
+                    <div className="px-2 py-1 rounded-md bg-[#007AFF] text-white font-medium">Study location</div>
                     <div className="px-2 py-1 rounded-md opacity-75 hover:opacity-100 cursor-pointer">VIT Campus</div>
-                    <div className="px-2 py-1 rounded-md opacity-75 hover:opacity-100 cursor-pointer">Bangalore Hub</div>
-                    <div className="px-2 py-1 rounded-md opacity-75 hover:opacity-100 cursor-pointer">Tokyo Vault</div>
+                                        <div className="px-2 py-1 rounded-md opacity-75">Vellore, Tamil Nadu</div>
                   </div>
                 </div>
 
@@ -779,9 +741,9 @@ export default function MonitorOS({ onCloseZone }) {
                   <div className={`px-3 py-2 rounded-xl border shadow-xl backdrop-blur-md text-center max-w-[220px] ${
                     isDark ? 'bg-black/90 border-white/20 text-white' : 'bg-white/95 border-black/15 text-neutral-900'
                   }`}>
-                    <div className="text-[10px] font-bold text-[#ff5e1a] uppercase tracking-wider">Khushang Sharma</div>
+                    <div className="text-[10px] font-bold text-[#ff5e1a] uppercase tracking-wider">Khushang Singh</div>
                     <div className="font-bold text-xs">VIT Vellore Campus</div>
-                    <div className="text-[10px] opacity-70">Tamil Nadu, India · Designing Globally</div>
+                    <div className="text-[10px] opacity-70">Public portfolio location · Tamil Nadu, India</div>
                   </div>
                   {/* Red Pin Stem */}
                   <div className="w-0.5 h-4 bg-red-500 shadow-md" />
@@ -789,14 +751,14 @@ export default function MonitorOS({ onCloseZone }) {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* ------------------------------------------------------------
             WINDOW 2: SAFARI BROWSER (CENTER / UPPER RIGHT)
             ------------------------------------------------------------ */}
         {openWindows.safari && !minimizedWindows.safari && (
-          <motion.div
+          <Motion.div
             drag
             dragMomentum={false}
             onMouseDown={() => bringToFront('safari')}
@@ -806,13 +768,13 @@ export default function MonitorOS({ onCloseZone }) {
             initial={{ opacity: 0, scale: 0.94, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className={`absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
-              maximizedWindows.safari 
-                ? 'inset-2 sm:inset-4 w-auto h-auto' 
+            className={`monitor-existing-window absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
+              maximizedWindows.safari
+                ? 'inset-2 sm:inset-4 w-auto h-auto'
                 : 'left-4 sm:left-24 md:left-48 lg:left-72 top-4 sm:top-7 w-[94%] sm:w-[580px] md:w-[650px] lg:w-[720px] h-[370px] sm:h-[440px]'
             } ${
-              isDark 
-                ? 'bg-neutral-900/95 border-white/15 text-white shadow-black/80' 
+              isDark
+                ? 'bg-neutral-900/95 border-white/15 text-white shadow-black/80'
                 : 'bg-white/95 border-black/15 text-neutral-900 shadow-neutral-900/25'
             }`}
           >
@@ -853,7 +815,7 @@ export default function MonitorOS({ onCloseZone }) {
                 isDark ? 'bg-black/40 border-white/10 text-white' : 'bg-white border-black/10 text-neutral-800'
               }`}>
                 <span className="text-[10px] opacity-40">🔒</span>
-                <span className="font-semibold text-[11px] truncate">{safariUrl}</span>
+                <span className="font-semibold text-[11px] truncate">khushang.design</span>
               </div>
 
               {/* Safari Right Action Tools */}
@@ -864,7 +826,7 @@ export default function MonitorOS({ onCloseZone }) {
             </div>
 
             {/* Safari Window Content */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4" data-lenis-prevent>
               {/* Favorites Title */}
               <div>
                 <h3 className="text-xs sm:text-sm font-bold tracking-tight text-neutral-800 dark:text-neutral-100">Favorites</h3>
@@ -880,14 +842,14 @@ export default function MonitorOS({ onCloseZone }) {
                   { name: 'LinkedIn', iconKey: 'linkedin' },
                   { name: 'OtakuCircle', iconKey: 'otakucircle' },
                   { name: 'Spotify', iconKey: 'spotify' },
-                  { name: 'VS Code', iconKey: 'vscode' },
+                  { name: 'Antigravity', iconKey: 'antigravity' },
                   { name: 'Google', iconKey: 'google' },
                 ].map((fav) => (
                   <button
                     key={fav.name}
                     onClick={() => {
                       playSoundEffect('select');
-                      if (fav.iconKey === 'figma' || fav.iconKey === 'vscode' || fav.iconKey === 'spotify') {
+                      if (fav.iconKey === 'figma' || fav.iconKey === 'antigravity' || fav.iconKey === 'spotify') {
                         handleDockClick(fav.iconKey);
                       }
                     }}
@@ -909,9 +871,9 @@ export default function MonitorOS({ onCloseZone }) {
                   }`}>
                     <MacAppIcon name="otakucircle" className="w-14 h-14 shrink-0" />
                     <div className="truncate">
-                      <div className="font-bold text-xs truncate">OtakuCircle Manga Vault</div>
-                      <div className="text-[10px] opacity-60 mt-0.5">120k+ Readers Worldwide</div>
-                      <div className="text-[10px] text-[#ff5e1a] font-semibold mt-1">Zero Latency Vector Reader</div>
+                      <div className="font-bold text-xs truncate">OtakuCircle</div>
+                      <div className="text-[10px] opacity-60 mt-0.5">Anime discovery and tracking</div>
+                      <div className="text-[10px] text-[#ff5e1a] font-semibold mt-1">Smart Search and watch lists</div>
                     </div>
                   </div>
 
@@ -921,7 +883,7 @@ export default function MonitorOS({ onCloseZone }) {
                   }`}>
                     <MacAppIcon name="figma" className="w-14 h-14 shrink-0" />
                     <div className="truncate">
-                      <div className="font-bold text-xs truncate">Velosa Studio Design Tokens</div>
+                      <div className="font-bold text-xs truncate">Studio component library</div>
                       <div className="text-[10px] opacity-60 mt-0.5">High-Contrast Master System</div>
                       <div className="text-[10px] text-emerald-500 font-semibold mt-1">Tactile Physics &amp; Damping</div>
                     </div>
@@ -929,14 +891,14 @@ export default function MonitorOS({ onCloseZone }) {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* ------------------------------------------------------------
             WINDOW 3: IMESSAGE (MESSAGES) - FOREGROUND LEFT OVERLAPPING
             ------------------------------------------------------------ */}
         {openWindows.messages && !minimizedWindows.messages && (
-          <motion.div
+          <Motion.div
             drag
             dragMomentum={false}
             onMouseDown={() => bringToFront('messages')}
@@ -946,13 +908,13 @@ export default function MonitorOS({ onCloseZone }) {
             initial={{ opacity: 0, scale: 0.94, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className={`absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
-              maximizedWindows.messages 
-                ? 'inset-2 sm:inset-4 w-auto h-auto' 
+            className={`monitor-existing-window absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
+              maximizedWindows.messages
+                ? 'inset-2 sm:inset-4 w-auto h-auto'
                 : 'left-3 sm:left-12 md:left-20 lg:left-32 top-16 sm:top-24 md:top-32 w-[94%] sm:w-[500px] md:w-[540px] h-[360px] sm:h-[420px]'
             } ${
-              isDark 
-                ? 'bg-neutral-900/95 border-white/15 text-white shadow-black/85' 
+              isDark
+                ? 'bg-neutral-900/95 border-white/15 text-white shadow-black/85'
                 : 'bg-white/95 border-black/15 text-neutral-900 shadow-neutral-900/30'
             }`}
           >
@@ -1042,7 +1004,7 @@ export default function MonitorOS({ onCloseZone }) {
               {/* Right Column: Chat Conversation Thread */}
               <div className="flex-1 flex flex-col justify-between p-3 overflow-hidden">
                 {/* Scrollable Bubbles */}
-                <div ref={messagesEndRef} className="flex-1 overflow-y-auto space-y-2 pr-1">
+                <div ref={messagesEndRef} className="flex-1 overflow-y-auto space-y-2 pr-1" data-lenis-prevent>
                   {chatMessages.map((msg) => (
                     <div
                       key={msg.id}
@@ -1070,7 +1032,7 @@ export default function MonitorOS({ onCloseZone }) {
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="iMessage..."
+                    placeholder="Type a sample message…"
                     className={`flex-1 px-3 py-1.5 rounded-full text-xs border focus:outline-none focus:border-[#007AFF] ${
                       isDark ? 'bg-black/40 border-white/15 text-white' : 'bg-neutral-100 border-black/15 text-neutral-900'
                     }`}
@@ -1085,195 +1047,19 @@ export default function MonitorOS({ onCloseZone }) {
                 </form>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
-        {/* ------------------------------------------------------------
-            OPTIONAL WINDOW 4: VS CODE (REACT ENGINE)
-            ------------------------------------------------------------ */}
-        {openWindows.vscode && !minimizedWindows.vscode && (
-          <motion.div
-            drag
-            dragMomentum={false}
-            onMouseDown={() => bringToFront('vscode')}
-            style={{
-              zIndex: 10 + windowOrder.indexOf('vscode'),
-            }}
-            initial={{ opacity: 0, scale: 0.94, y: 15 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            className={`absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
-              maximizedWindows.vscode 
-                ? 'inset-2 sm:inset-4 w-auto h-auto' 
-                : 'left-8 sm:left-32 top-8 sm:top-14 w-[92%] sm:w-[580px] h-[360px] sm:h-[410px]'
-            } bg-[#181824]/95 border-white/15 text-white shadow-black/85`}
-          >
-            {/* Chrome */}
-            <div className="h-8 px-3 flex items-center justify-between border-b border-white/10 bg-white/5 cursor-move">
-              <div className="flex items-center gap-1.5">
-                <button onClick={(e) => handleCloseWindow('vscode', e)} className="w-3 h-3 rounded-full bg-[#FF5F56] cursor-pointer" />
-                <button onClick={(e) => handleMinimizeWindow('vscode', e)} className="w-3 h-3 rounded-full bg-[#FFBD2E] cursor-pointer" />
-                <button onClick={(e) => handleMaximizeWindow('vscode', e)} className="w-3 h-3 rounded-full bg-[#27C93F] cursor-pointer" />
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-mono opacity-80">
-                <MacAppIcon name="vscode" className="w-3.5 h-3.5" />
-                <span>Visual Studio Code · Khushang Sharma</span>
-              </div>
-              <div className="w-12 text-right text-[10px] text-emerald-400">React</div>
-            </div>
-
-            {/* Tabs */}
-            <div className="flex items-center gap-1 px-2 pt-1 border-b border-white/10 bg-black/30 text-[10.5px] font-mono">
-              {['Hero.jsx', 'VinylPlayer.jsx', 'DesignTokens.js'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setCodeFile(tab)}
-                  className={`px-3 py-1 rounded-t cursor-pointer ${
-                    codeFile === tab ? 'bg-[#181824] text-[#ff5e1a] font-bold border-t-2 border-[#ff5e1a]' : 'opacity-60 hover:opacity-100'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-
-            {/* Code Body */}
-            <div className="flex-1 p-3 bg-[#0d0f17] font-mono text-[11px] leading-relaxed overflow-x-auto text-emerald-400">
-              <pre className="text-white/90">
-                <span className="text-purple-400">export default function</span> <span className="text-yellow-300">StudioWorld</span>() &#123;<br />
-                &nbsp;&nbsp;<span className="text-blue-400">const</span> [activeZone, setActiveZone] = <span className="text-yellow-300">useState</span>(<span className="text-orange-400">null</span>);<br />
-                &nbsp;&nbsp;<span className="text-gray-500">// Real 3D camera dive coordinate transforms</span><br />
-                &nbsp;&nbsp;<span className="text-purple-400">const</span> cameraTarget = activeZone ? activeZone.coords : &#123; scale: <span className="text-orange-400">1</span> &#125;;<br />
-                &nbsp;&nbsp;<span className="text-purple-400">return</span> (<br />
-                &nbsp;&nbsp;&nbsp;&nbsp;&lt;<span className="text-red-400">motion.div</span> <span className="text-blue-300">animate</span>=&#123;cameraTarget&#125; <span className="text-blue-300">transition</span>=&#123;springDamped&#125;&gt;<br />
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span className="text-yellow-300">BattlestationMonitor</span> /&gt;<br />
-                &nbsp;&nbsp;&nbsp;&nbsp;&lt;/<span className="text-red-400">motion.div</span>&gt;<br />
-                &nbsp;&nbsp;);<br />
-                &#125;
-              </pre>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ------------------------------------------------------------
-            OPTIONAL WINDOW 5: SPOTIFY (LO-FI MUSIC PLAYER)
-            ------------------------------------------------------------ */}
-        {openWindows.spotify && !minimizedWindows.spotify && (
-          <motion.div
-            drag
-            dragMomentum={false}
-            onMouseDown={() => bringToFront('spotify')}
-            style={{
-              zIndex: 10 + windowOrder.indexOf('spotify'),
-            }}
-            initial={{ opacity: 0, scale: 0.94, y: 15 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            className={`absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
-              maximizedWindows.spotify 
-                ? 'inset-2 sm:inset-4 w-auto h-auto' 
-                : 'left-6 sm:left-40 top-12 sm:top-20 w-[90%] sm:w-[460px] h-[340px] sm:h-[380px]'
-            } bg-black/95 border-white/15 text-white shadow-black/90`}
-          >
-            <div className="h-8 px-3 flex items-center justify-between border-b border-white/10 bg-white/5 cursor-move">
-              <div className="flex items-center gap-1.5">
-                <button onClick={(e) => handleCloseWindow('spotify', e)} className="w-3 h-3 rounded-full bg-[#FF5F56] cursor-pointer" />
-                <button onClick={(e) => handleMinimizeWindow('spotify', e)} className="w-3 h-3 rounded-full bg-[#FFBD2E] cursor-pointer" />
-                <button onClick={(e) => handleMaximizeWindow('spotify', e)} className="w-3 h-3 rounded-full bg-[#27C93F] cursor-pointer" />
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1DB954]">
-                <MacAppIcon name="spotify" className="w-3.5 h-3.5" />
-                <span>Spotify Premium</span>
-              </div>
-              <div className="w-12 text-right text-[10px] opacity-60">Lossless</div>
-            </div>
-
-            <div className="flex-1 p-5 flex flex-col justify-between">
-              <div className="flex items-center gap-4">
-                <MacAppIcon name="spotify" className="w-20 h-20" />
-                <div>
-                  <div className="text-[10px] uppercase font-bold text-[#1DB954] tracking-wider">Flow State Audio</div>
-                  <h3 className="text-base font-bold text-white mt-0.5">Tokyo Twilight Chill Beats</h3>
-                  <div className="text-xs text-neutral-400">Japanese city pop and indie R&amp;B</div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[10px] text-neutral-400 font-mono">
-                  <span>02:14</span>
-                  <div className="h-1.5 flex-1 mx-3 rounded-full bg-white/20 overflow-hidden">
-                    <div className="h-full w-[65%] bg-[#1DB954] rounded-full" />
-                  </div>
-                  <span>03:45</span>
-                </div>
-
-                <div className="flex items-center justify-center gap-4 pt-1">
-                  <button
-                    onClick={() => {
-                      playSoundEffect('select');
-                      setIsPlayingAudio(!isPlayingAudio);
-                    }}
-                    className="px-5 py-2 rounded-full bg-[#1DB954] text-black font-bold text-xs hover:scale-105 transition-transform cursor-pointer"
-                  >
-                    {isPlayingAudio ? 'Pause' : 'Play Track'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ------------------------------------------------------------
-            OPTIONAL WINDOW 6: TERMINAL (ZSH SHELL)
-            ------------------------------------------------------------ */}
-        {openWindows.terminal && !minimizedWindows.terminal && (
-          <motion.div
-            drag
-            dragMomentum={false}
-            onMouseDown={() => bringToFront('terminal')}
-            style={{
-              zIndex: 10 + windowOrder.indexOf('terminal'),
-            }}
-            initial={{ opacity: 0, scale: 0.94, y: 15 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            className={`absolute transition-shadow duration-200 rounded-xl border shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col ${
-              maximizedWindows.terminal 
-                ? 'inset-2 sm:inset-4 w-auto h-auto' 
-                : 'left-10 sm:left-48 top-10 sm:top-16 w-[92%] sm:w-[520px] h-[330px] sm:h-[370px]'
-            } bg-[#141417]/95 border-white/15 text-white shadow-black/85`}
-          >
-            <div className="h-8 px-3 flex items-center justify-between border-b border-white/10 bg-white/5 cursor-move">
-              <div className="flex items-center gap-1.5">
-                <button onClick={(e) => handleCloseWindow('terminal', e)} className="w-3 h-3 rounded-full bg-[#FF5F56] cursor-pointer" />
-                <button onClick={(e) => handleMinimizeWindow('terminal', e)} className="w-3 h-3 rounded-full bg-[#FFBD2E] cursor-pointer" />
-                <button onClick={(e) => handleMaximizeWindow('terminal', e)} className="w-3 h-3 rounded-full bg-[#27C93F] cursor-pointer" />
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-mono opacity-80">
-                <MacAppIcon name="terminal" className="w-3.5 h-3.5" />
-                <span>khushang@macbook-pro: ~ (zsh)</span>
-              </div>
-              <div className="w-12 text-right text-[10px] text-emerald-400">80x24</div>
-            </div>
-
-            <div className="flex-1 p-3.5 font-mono text-xs text-neutral-200 leading-relaxed overflow-y-auto space-y-1.5">
-              <div className="text-neutral-400">Last login: Tue Nov 23 09:41:22 on ttys002</div>
-              <div>
-                <span className="text-emerald-400 font-bold">khushang@macbook-pro</span>:<span className="text-[#38bdf8]">~/portfolio</span>$ git status
-              </div>
-              <div className="text-neutral-300">On branch main. Working tree clean. Zero lint errors.</div>
-              <div className="pt-1">
-                <span className="text-emerald-400 font-bold">khushang@macbook-pro</span>:<span className="text-[#38bdf8]">~/portfolio</span>$ pnpm build
-              </div>
-              <div className="text-neutral-300">vite v7.3.0 building client environment for production...</div>
-              <div className="text-emerald-400 font-semibold">✓ built in 10.48s with zero warnings.</div>
-              <div className="flex items-center gap-1 pt-1">
-                <span className="text-emerald-400 font-bold">khushang@macbook-pro</span>:<span className="text-[#38bdf8]">~/portfolio</span>${' '}
-                <span className="w-2 h-4 bg-emerald-400 inline-block animate-pulse" />
-              </div>
-            </div>
-          </motion.div>
-        )}
+        {workshopApps.filter((app) => openWindows[app.id]).map((app) => (
+          <StudioAppWindow key={app.id} app={app} hidden={minimizedWindows[app.id]}
+            maximized={maximizedWindows[app.id]} zIndex={10 + windowOrder.indexOf(app.id)}
+            onFocus={() => { if (activeApp !== app.id) bringToFront(app.id); }}
+            onClose={(event) => handleCloseWindow(app.id, event)}
+            onMinimize={(event) => handleMinimizeWindow(app.id, event)}
+            onMaximize={(event) => handleMaximizeWindow(app.id, event)}
+            restored={restored} onRestore={(name) => setRestored((names) => [...new Set([...names, name])])}
+            openApp={bringToFront} />
+        ))}
 
       </main>
 
@@ -1281,9 +1067,9 @@ export default function MonitorOS({ onCloseZone }) {
           FLOATING TRANSLUCENT MACOS DOCK
           ============================================================== */}
       <footer className="w-full flex items-center justify-center pb-2 sm:pb-3.5 z-40 shrink-0 select-none">
-        <div className={`px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 sm:gap-2.5 backdrop-blur-2xl border shadow-2xl transition-all ${
-          isDark 
-            ? 'bg-black/60 border-white/20 shadow-black' 
+        <div className={`studio-dock px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 sm:gap-2.5 backdrop-blur-2xl border shadow-2xl transition-all ${
+          isDark
+            ? 'bg-black/60 border-white/20 shadow-black'
             : 'bg-white/70 border-black/15 shadow-black/15'
         }`}>
           {dockApps.map((app) => {
@@ -1291,7 +1077,7 @@ export default function MonitorOS({ onCloseZone }) {
             const isFront = activeApp === app.id && isOpen;
 
             return (
-              <motion.button
+              <Motion.button
                 key={app.id}
                 whileHover={{ scale: 1.25, y: -6 }}
                 whileTap={{ scale: 0.95 }}
@@ -1314,20 +1100,20 @@ export default function MonitorOS({ onCloseZone }) {
                 }`}>
                   {app.name}
                 </div>
-              </motion.button>
+              </Motion.button>
             );
           })}
 
-          <div className="w-px h-6 bg-black/15 dark:bg-white/15 mx-1" />
+          <div aria-hidden="true" className="w-px h-6 bg-black/15 dark:bg-white/15 mx-1" />
 
           {/* Dedicated Power Off in Dock */}
-          <motion.button
+          <Motion.button
             whileHover={{ scale: 1.25, y: -6 }}
             whileTap={{ scale: 0.95 }}
-            onClick={handlePowerOff}
+            onClick={requestShutdown}
             className="relative group p-1 sm:p-1.5 rounded-xl flex flex-col items-center outline-none cursor-pointer text-red-500"
             title="Shut down monitor"
-            aria-label="Shut down monitor"
+            aria-label="Off"
           >
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center bg-red-500/15 group-hover:bg-red-500 text-red-500 group-hover:text-white transition-all shadow-md">
               <span className="text-[10px] font-bold">Off</span>
@@ -1338,29 +1124,42 @@ export default function MonitorOS({ onCloseZone }) {
             }`}>
               Power Off
             </div>
-          </motion.button>
+          </Motion.button>
         </div>
       </footer>
+
+      {shutdown && (
+        <div className="monitor-shutdown" onClick={(event) => event.stopPropagation()}>
+          <section role="dialog" aria-modal="true" aria-labelledby="monitor-shutdown-title">
+            <h2 id="monitor-shutdown-title">Shut down the studio monitor?</h2>
+            <p>This closes the desktop preview and returns you to the studio.</p>
+            <div className="monitor-shutdown-actions">
+              <button type="button" onClick={() => setShutdown(false)}>Cancel</button>
+              <button type="button" onClick={handlePowerOff}>Shut Down</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* ==============================================================
           POWER OFF SCANLINE COLLAPSE ANIMATION
           ============================================================== */}
       <AnimatePresence>
         {isPoweringOff && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28 }}
             className="absolute inset-0 z-50 bg-black flex flex-col items-center justify-center pointer-events-auto"
           >
-            <motion.div
+            <Motion.div
               initial={{ scaleX: 1, scaleY: 1, opacity: 1 }}
               animate={{ scaleX: [1, 1.4, 0.05, 0], scaleY: [1, 0.04, 0.04, 0], opacity: [1, 1, 0.8, 0] }}
               transition={{ duration: 0.26, ease: 'easeInOut' }}
               className="w-full h-1 bg-white shadow-[0_0_30px_white]"
             />
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

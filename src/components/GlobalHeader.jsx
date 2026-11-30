@@ -1,3 +1,4 @@
+import MinuteChatButton from './portfolio-guide/MinuteChatButton';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -219,7 +220,7 @@ const GlobalHeader = () => {
   const textSlotWidth = isPlaying ? 'w-[86px] sm:w-[100px]' : 'w-[78px] sm:w-[92px]';
 
   return (
-    <header className="fixed top-0 left-0 w-full z-[10000] px-4 py-6 md:px-12 flex justify-between items-start gap-2 pointer-events-none font-sans">
+    <header className={`fixed top-0 left-0 w-full z-[10000] px-4 py-6 md:px-12 justify-between items-start gap-2 pointer-events-none font-sans ${isMonitorOpen ? 'hidden' : 'flex'}`}>
       {/* 1. TOP LEFT: LOGO WITH ATTACHED LAMP PULL ROPE */}
       <motion.div 
         initial={{ opacity: 0, y: -16, filter: 'blur(8px)' }}
@@ -427,13 +428,13 @@ const GlobalHeader = () => {
         )}
 
         {/* Lamp Pull Rope attached directly to bottom-left side of the name box */}
-        <div className="absolute left-7 top-full -mt-[1px]">
+        <div className="absolute left-7 top-full -mt-[1px]" data-minute-detail="lamp">
           <LampPullRope />
         </div>
       </motion.div>
 
       {/* 2. TOP RIGHT: PLAY MUSIC BUTTON (Revealed when past hero or in studio zone) */}
-      <div className="portfolio-header-actions">
+      <div className="portfolio-header-actions flex items-center gap-1.5 sm:gap-2">
         <AnimatePresence mode="wait">
           {!isMonitorOpen && (isPastHero || isStudioZoneOpen) && (
             <motion.div
@@ -459,7 +460,7 @@ const GlobalHeader = () => {
                   - When cycling to long song name: trims with smooth right fade without jittering button width
                 */}
                 <div 
-                  className={`relative ${textSlotWidth} h-[18px] sm:h-[20px] flex items-center shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`relative ${textSlotWidth} max-[440px]:w-[71px] h-[18px] sm:h-[20px] flex items-center shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     isSongName 
                       ? '[mask-image:linear-gradient(to_right,black_76%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_right,black_76%,transparent_100%)]' 
                       : ''
@@ -489,6 +490,9 @@ const GlobalHeader = () => {
             </motion.div>
           )}
         </AnimatePresence>
+        {!isMonitorOpen && (isPastHero || isStudioZoneOpen || location.pathname === '/summary' || location.pathname === '/work/otakucircle')
+          && ['/', '/summary', '/work/otakucircle'].includes(location.pathname.replace(/\/+$/, '') || '/')
+          && <MinuteChatButton />}
       </div>
     </header>
   );

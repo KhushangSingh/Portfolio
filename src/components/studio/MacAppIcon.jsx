@@ -14,6 +14,14 @@ export default function MacAppIcon({ name, className = "w-10 h-10", badge }) {
 
   return (
     <div className={`relative flex items-center justify-center shrink-0 ${className}`}>
+      {iconId === 'antigravity' && (
+        <span className="grid size-[90%] place-items-center rounded-[24%] border border-[#dcb99e] bg-[#f9e4ce] text-[#62365e] shadow-md">
+          <svg viewBox="0 0 32 32" className="size-[69%]" fill="none" aria-hidden="true">
+            <path d="M5 22 15.8 6 27 22M9.4 16.3h12.8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="26" cy="7" r="2" fill="#e46032" />
+          </svg>
+        </span>
+      )}
       {/* 1. FINDER */}
       {iconId === 'finder' && (
         <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md" fill="none">

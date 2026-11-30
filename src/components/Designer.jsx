@@ -9,6 +9,7 @@ import ProjectMockup from './ProjectMockup';
 import ProjectPreview from './ProjectPreview';
 import { playSoundEffect } from '../utils/soundEffects';
 import MoodBoardSection from './MoodBoardSection';
+import MinuteChatButton from './portfolio-guide/MinuteChatButton';
 import StudioSection from './StudioSection';
 import { GymBadgeCase } from './GymBadgeCase';
 import { StickyCertificates } from './StickyCertificates';
@@ -401,10 +402,11 @@ const HeroSection = () => {
     return (
         <div id="hero-page" className="relative pt-36 md:pt-48 pb-28 md:pb-40 px-6 md:px-12 z-10 min-h-[85vh] md:min-h-[90vh] flex flex-col justify-center items-center text-center overflow-visible">
             {/* Top Right: Quick 5-min link for fast evaluators and busy recruiters */}
-            <div className="absolute top-6 sm:top-8 right-6 md:right-12 z-20">
+            <div className="absolute top-24 min-[520px]:top-6 sm:top-8 right-6 md:right-12 z-20 flex items-center gap-2">
                 <Link
                     to="/summary"
                     data-cursor="SUMMARY"
+                    data-minute-detail="quick"
                     className={`group relative inline-flex items-center gap-2.5 px-3.5 py-2 sm:px-4.5 sm:py-2.5 rounded-2xl border text-xs sm:text-sm font-sans font-bold tracking-tight transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] cursor-pointer shadow-md select-none overflow-hidden ${
                         isDark
                             ? 'bg-[#0e0f14]/85 hover:bg-[#151722] border-white/15 hover:border-[#ff5e1a] text-white shadow-black/40'
@@ -422,6 +424,7 @@ const HeroSection = () => {
                         →
                     </span>
                 </Link>
+                <MinuteChatButton />
             </div>
 
             <div className="max-w-[1400px] w-full mx-auto flex flex-col items-center overflow-visible">
@@ -432,6 +435,7 @@ const HeroSection = () => {
                         initial={{ opacity: 0, y: 40, filter: 'blur(14px)' }}
                         animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                         transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
+                        data-clock-perch
                         className={`block overflow-visible pr-3 sm:pr-5 will-change-[transform,opacity,filter] ${
                           isDark ? 'text-white' : 'text-neutral-900'
                         }`}

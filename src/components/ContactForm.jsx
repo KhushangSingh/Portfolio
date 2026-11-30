@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { addMessage } from '../utils/messageService';
 import { playSoundEffect } from '../utils/soundEffects';
@@ -207,33 +207,26 @@ export default function ContactForm({ className = '', onSubmitted }) {
           : 'bg-white border-black/10 text-neutral-900 shadow-lg shadow-neutral-200/50'
       } ${className}`}
     >
-      {/* 1. PEEKING SPIDER-MAN: Appears outside the side border when user types in any form field */}
-      <AnimatePresence>
-        {isTyping && !showThumbsUp && (
-          <motion.div
-            key="peeking-spiderman"
-            initial={{ x: -140, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -140, opacity: 0 }}
-            transition={{
-              type: 'spring',
-              stiffness: 105,
-              damping: 14,
-              mass: 0.85
-            }}
-            className="absolute left-full top-20 sm:top-24 md:top-28 z-20 pointer-events-none select-none -ml-2 sm:-ml-3"
-            style={{
-              clipPath: 'inset(-40px -280px -40px 0px)'
-            }}
-          >
-            <img
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-full top-28 z-20 w-[3.75rem] -translate-x-[12%] select-none sm:top-32 sm:w-[5.5rem] md:top-36 md:w-[7.25rem] lg:w-[8.25rem] xl:w-[9.25rem] min-[1600px]:w-48 min-[1720px]:w-[14.5rem] min-[1840px]:w-[16.5rem]"
+        style={{ clipPath: 'inset(-24px -36px -36px 0)' }}
+      >
+        <AnimatePresence>
+          {isTyping && !showThumbsUp && (
+            <Motion.img
+              key="peeking-spiderman"
               src="/images/spiderman_peeking.svg"
-              alt="Spider-Man peeking from side border"
-              className="w-32 sm:w-40 md:w-52 lg:w-60 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+              alt=""
+              initial={{ x: '-78%', opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: '-78%', opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 125, damping: 20 }}
+              className="block h-auto w-full drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
             />
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* 2. THE FORM (Remains visible and interactive at all times) */}
       <form
@@ -371,7 +364,7 @@ export default function ContactForm({ className = '', onSubmitted }) {
               } ${isDropdownOpen ? 'border-[#ff5e1a]' : ''}`}
             >
               <span className="font-medium truncate">{formData.inquiryType}</span>
-              <motion.span 
+              <Motion.span
                 animate={{ rotate: isDropdownOpen ? 180 : 0 }} 
                 transition={{ duration: 0.2 }}
                 className="text-neutral-400 ml-2 shrink-0 pointer-events-none"
@@ -379,12 +372,12 @@ export default function ContactForm({ className = '', onSubmitted }) {
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
-              </motion.span>
+              </Motion.span>
             </button>
 
             <AnimatePresence>
               {isDropdownOpen && (
-                <motion.ul
+                <Motion.ul
                   role="listbox"
                   aria-labelledby="inquiry-type-label"
                   initial={{ opacity: 0, y: -6, scale: 0.98 }}
@@ -422,7 +415,7 @@ export default function ContactForm({ className = '', onSubmitted }) {
                       </li>
                     );
                   })}
-                </motion.ul>
+                </Motion.ul>
               )}
             </AnimatePresence>
           </div>
@@ -515,65 +508,40 @@ export default function ContactForm({ className = '', onSubmitted }) {
         </div>
       </form>
 
-      {/* 3. THUMBS UP SPIDER-MAN: Moves smoothly upwards from bottom border on right side of send button */}
       <AnimatePresence>
         {showThumbsUp && (
-          <div 
-            className="absolute right-2 sm:right-6 md:right-8 bottom-0 z-30 pointer-events-auto select-none flex flex-col items-end"
-            style={{
-              clipPath: 'inset(-260px -80px 0px -80px)'
-            }}
+          <Motion.div
+            key="spiderman-success"
+            className="pointer-events-none absolute -bottom-px -right-px z-30 flex w-[92%] max-w-[24rem] select-none flex-col items-end"
+            style={{ clipPath: 'inset(-160px -64px 0 -64px)' }}
           >
-            {/* Dialogue Cloud saying "Congrats, message sent!" */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.65, y: 20 }}
+            <Motion.button
+              type="button"
+              aria-label="Dismiss confirmation"
+              initial={{ opacity: 0, scale: 0.85, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.65, y: 20 }}
+              exit={{ opacity: 0, scale: 0.85, y: 18 }}
               transition={{ delay: 0.22, type: 'spring', stiffness: 220, damping: 18 }}
               onClick={() => {
                 setShowThumbsUp(false);
                 setIsSuccess(false);
               }}
-              title="Click to dismiss"
-              className={`relative mb-3 px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl border shadow-2xl font-sans text-xs sm:text-sm md:text-base font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-transform ${
-                isDark 
-                  ? 'bg-[#18191f] text-white border-white/20 shadow-black/80' 
-                  : 'bg-white text-neutral-900 border-black/15 shadow-neutral-300/70'
-              }`}
+              className="pointer-events-auto relative mb-3 mr-4 cursor-pointer rounded-2xl bg-[#d6420a] px-4 py-2.5 font-sans text-xs font-bold text-white shadow-xl sm:mr-6 sm:px-5 sm:py-3 sm:text-sm md:text-base"
             >
-              <span>Congrats, message sent!</span>
-              {/* Dialogue Cloud Beak */}
-              <div 
-                className={`absolute -bottom-2 right-12 sm:right-20 md:right-24 w-3.5 h-3.5 rotate-45 border-r border-b ${
-                  isDark ? 'bg-[#18191f] border-white/20' : 'bg-white border-black/15'
-                }`} 
-              />
-            </motion.div>
+              Congrats, message sent!
+              <span aria-hidden="true" className="absolute -bottom-1.5 right-1/2 size-3 translate-x-1/2 rotate-45 bg-inherit" />
+            </Motion.button>
 
-            {/* Spider-Man rising smoothly upwards from the form bottom border */}
-            <motion.div
-              initial={{ y: 260, opacity: 0 }}
+            <Motion.img
+              src="/images/spiderman_thumbsup.svg"
+              alt="Spider-Man giving a thumbs-up"
+              initial={{ y: '100%', opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 260, opacity: 0 }}
-              transition={{
-                type: 'spring',
-                stiffness: 85,
-                damping: 14,
-                mass: 0.85
-              }}
-              className="relative cursor-pointer"
-              onClick={() => {
-                setShowThumbsUp(false);
-                setIsSuccess(false);
-              }}
-            >
-              <img
-                src="/images/spiderman_thumbsup.svg"
-                alt="Spider-Man giving thumbs up"
-                className="h-40 sm:h-48 md:h-56 lg:h-64 w-auto object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
-              />
-            </motion.div>
-          </div>
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 90, damping: 17 }}
+              className="block h-auto w-full drop-shadow-[0_12px_26px_rgba(0,0,0,0.4)]"
+            />
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

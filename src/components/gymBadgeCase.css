@@ -1,0 +1,163 @@
+.badge-case-chassis {
+  --case-depth: clamp(20px, 3.2vw, 34px);
+  --case-corner: clamp(12px, 2.25vw, 21px);
+  --case-frame: clamp(9px, 2vw, 16px);
+}
+
+.badge-case-base, .badge-case-wall, .badge-case-rim, .badge-case-lid-rim {
+  position: absolute;
+}
+
+.badge-case-base {
+  inset: 0;
+  background: #242120;
+  border-radius: var(--case-corner);
+  transform: translateZ(calc(-1 * var(--case-depth)));
+  box-shadow: 0 14px 34px #23140c71;
+  pointer-events: none;
+}
+
+.badge-case-wall {
+  background:
+    linear-gradient(90deg, #18191c 0 4%, transparent 5% 95%, #151619 96%),
+    linear-gradient(#ff8f45, #e7530c 46%, #9e3107);
+  box-shadow: inset 0 1px #ffe4baaa, inset 0 -2px #3d1b0f;
+  border-radius: 2px 2px calc(var(--case-corner) / 2) calc(var(--case-corner) / 2);
+}
+
+.badge-case-wall--front, .badge-case-wall--back {
+  inset-inline: 0;
+  height: var(--case-depth);
+}
+
+.badge-case-wall--front {
+  top: 100%;
+  transform: rotateX(-90deg);
+  transform-origin: top center;
+  z-index: 2;
+}
+
+.badge-case-wall--back {
+  bottom: 100%;
+  transform: rotateX(90deg);
+  transform-origin: bottom center;
+}
+
+.badge-case-wall--left, .badge-case-wall--right {
+  inset-block: 0;
+  width: var(--case-depth);
+  background:
+    linear-gradient(#16171a 0 5%, transparent 6% 94%, #131416 95%),
+    linear-gradient(90deg, #96330e, #dc4e0e 54%, #fa8b43);
+}
+
+.badge-case-wall--left {
+  right: 100%;
+  transform: rotateY(-90deg);
+  transform-origin: right center;
+}
+
+.badge-case-wall--right {
+  left: 100%;
+  transform: rotateY(90deg);
+  transform-origin: left center;
+}
+
+.badge-case-front-plate {
+  position: absolute;
+  inset: 1px 27% 1px;
+  border-radius: 4px;
+  background: linear-gradient(#292a2c, #121314);
+  clip-path: polygon(0 0,100% 0,90% 100%,10% 100%);
+}
+
+.badge-case-latch {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+}
+
+.badge-case-latch--left { left: 19%; }
+.badge-case-latch--right { left: 81%; }
+
+.badge-case-rim, .badge-case-lid-rim {
+  inset: 0;
+  border-radius: var(--case-corner);
+  background:
+    linear-gradient(125deg,#16171c 0 4%,transparent 5% 95%,#0d1012 96%),
+    linear-gradient(142deg,#ff9c50,#f76317 44%,#aa3208);
+  box-shadow: inset 0 0 0 1px #ffb27e, inset 0 0 0 3px #692604, 0 0 0 1px #371a10;
+}
+
+.badge-case-cushion, .badge-case-glass {
+  position: absolute;
+  inset: var(--case-frame);
+  border-radius: calc(var(--case-corner) * .66);
+  border: clamp(4px,.85vw,9px) solid #202025;
+  box-shadow: 0 0 0 1px #0c0c0e, 0 0 0 2px #ffb278bb, inset 0 3px 12px #000b;
+}
+
+.badge-case-cushion {
+  padding: 4% 3.2%;
+  background:
+    radial-gradient(circle,#ffffff18 .6px,transparent .85px) 0 0 / 3px 3px,
+    linear-gradient(135deg,#232225,#101014);
+}
+
+.badge-case-lid-rim {
+  border: clamp(5px,1.05vw,11px) solid #e85b14;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #ffad76, inset 0 0 0 3px #663018, 0 0 0 1px #432014, 0 6px 11px #24170e5c;
+}
+
+.badge-case-glass {
+  inset: 0;
+  background:
+    linear-gradient(122deg,#fff7 0%,#fff1 33%,transparent 34%,transparent 57%,#fff3 58%,#fff1 76%),
+    linear-gradient(155deg,#b8d5ea30,#eff2ef0c);
+  box-shadow: 0 0 0 1px #151414, inset 0 0 0 1px #d7dfeac0, inset 0 0 18px #8fa5b63a;
+  pointer-events: none;
+}
+
+.badge-case-pin {
+  width: clamp(29px,5vw,48px);
+  height: clamp(29px,5vw,48px);
+  border-radius: 17%;
+  border: 1px solid #fff7e8;
+  background: linear-gradient(155deg,#fffdf7,#e4dfd6);
+  box-shadow: inset 0 0 0 1px #fff9, 0 2px #a1927a, 0 4px 5px #0009;
+}
+
+.badge-case-pin-mark { width: 78%; height: 78%; }
+
+@media (max-width: 480px) {
+  .badge-case-pin > span { font-size: 6px; padding: 0 1px; }
+}
+
+.badge-case-tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: .18rem;
+  max-width: calc(100vw - 16px);
+  padding: .5rem .7rem;
+  border: 1px solid #dfd4c7;
+  border-radius: 9px;
+  background: #fffdf9;
+  color: #201b16;
+  box-shadow: 0 5px 18px #29190e40;
+  text-align: center;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.badge-case-tooltip strong { font-size: .85rem; }
+.badge-case-tooltip span { font-size: .77rem; color: #51453b; }
+
+.badge-case-tooltip--night {
+  border-color: #615347;
+  background: #241e1a;
+  color: #fff5e9;
+}
+
+.badge-case-tooltip--night span { color: #ded1c3; }

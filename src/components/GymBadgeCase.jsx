@@ -1,21 +1,24 @@
 import { playCustomEffect } from '../utils/soundEffects';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import BrandMark from './BrandMark';
-import { motion, AnimatePresence, useInView } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
+import './gymBadgeCase.css';
 
 // ==========================================
 // BESPOKE 18 COLLECTOR ENAMEL PINS
 // Tool marks set into enamel lapel pins.
 // Polished chrome/silver rims, cloisonné hard enamel fills and contact shadows.
 // ==========================================
-const EnamelPin = ({ brand, name, work, isHovered, isClicked, onHoverStart, onHoverEnd, onClick, isDark }) => {
+const EnamelPin = ({ id, brand, name, isHovered, isClicked, onHoverStart, onHoverEnd, onClick }) => {
   const active = isHovered || isClicked;
 
   return (
     <button
       type="button"
       aria-label={name}
+      data-badge-id={id}
       className="relative flex items-center justify-center cursor-pointer select-none"
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
@@ -23,43 +26,8 @@ const EnamelPin = ({ brand, name, work, isHovered, isClicked, onHoverStart, onHo
       onBlur={onHoverEnd}
       onClick={onClick}
     >
-      {/* Floating Micro-Popup directly over badge - Clean, matte, zero neon/shiny effects */}
-      <AnimatePresence>
-        {active && (
-          <motion.span
-            initial={{ opacity: 0, y: 5, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 3, scale: 0.95 }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
-            className={`absolute -top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3 py-1.5 rounded-lg border shadow-lg flex flex-col items-center text-center whitespace-nowrap ${
-              isDark 
-                ? 'bg-[#141518] border-neutral-700/60 text-white shadow-black/60' 
-                : 'bg-white border-neutral-200 text-neutral-900 shadow-neutral-500/20'
-            }`}
-          >
-            <span className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
-              isDark ? 'text-neutral-100' : 'text-neutral-900'
-            }`}>
-              {name}
-            </span>
-            <span className={`text-[10px] font-medium leading-tight mt-0.5 ${
-              isDark ? 'text-neutral-400' : 'text-neutral-500'
-            }`}>
-              {work}
-            </span>
-
-            {/* Downward triangular beak */}
-            <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-1.5 overflow-hidden pointer-events-none">
-              <span className={`w-2 h-2 rotate-45 transform origin-top-left mx-auto border-r border-b ${
-                isDark ? 'bg-[#141518] border-neutral-700/60' : 'bg-white border-neutral-200'
-              }`} />
-            </span>
-          </motion.span>
-        )}
-      </AnimatePresence>
-
       {/* Pin Body with Contact Shadow & Spring Lift */}
-      <motion.span
+      <Motion.span
         animate={{
           scale: active ? 1.25 : 1,
           y: active ? -5 : 0
@@ -77,17 +45,47 @@ const EnamelPin = ({ brand, name, work, isHovered, isClicked, onHoverStart, onHo
         />
 
         {/* Enameled Lapel Pin Artwork */}
-        <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-lg border border-white/80 bg-[#f5f3ef] shadow-md sm:h-12 sm:w-12">
+        <span className="badge-case-pin relative z-10 flex items-center justify-center">
           {brand ? (
-            <BrandMark brand={brand} className="w-8 h-8 sm:w-10 sm:h-10" />
+            <BrandMark brand={brand} className="badge-case-pin-mark" />
           ) : (
             <span className="px-1 text-center text-[8px] font-semibold leading-tight text-neutral-900">{name}</span>
           )}
         </span>
-      </motion.span>
+      </Motion.span>
     </button>
   );
 };
+
+function BadgeTooltip({ badge, caseRef, isDark }) {
+  const tooltipRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const anchor = caseRef.current.querySelector(`[data-badge-id="${badge.id}"]`);
+    const tooltip = tooltipRef.current;
+    let frame;
+    const place = () => {
+      const box = anchor.getBoundingClientRect();
+      const width = tooltip.offsetWidth;
+      const height = tooltip.offsetHeight;
+      const left = Math.min(window.innerWidth - width - 8, Math.max(8, box.left + (box.width - width) / 2));
+      const top = box.top - height - 12 > 7 ? box.top - height - 12 : box.bottom + 10;
+      tooltip.style.left = `${Math.round(left)}px`;
+      tooltip.style.top = `${Math.round(top)}px`;
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
+  }, [badge.id, caseRef]);
+
+  return createPortal(
+    <div ref={tooltipRef} className={`badge-case-tooltip${isDark ? ' badge-case-tooltip--night' : ''}`} role="tooltip">
+      <strong>{badge.name}</strong>
+      <span>{badge.work}</span>
+    </div>,
+    document.body,
+  );
+}
 
 // ==========================================
 // METALLIC HARDWARE ACCESSORIES
@@ -95,13 +93,14 @@ const EnamelPin = ({ brand, name, work, isHovered, isClicked, onHoverStart, onHo
 
 // Front Wall Chrome Toggle Draw Latch
 const FrontChromeLatch = ({ isOpen, onToggle }) => (
-  <div 
+  <button
+    type="button"
     onClick={(e) => {
       e.stopPropagation();
       onToggle();
     }}
-    className="relative w-6 h-8 flex flex-col items-center cursor-pointer group"
-    title={isOpen ? "Click to lock case lid" : "Click to open case lid"}
+    className="relative grid place-items-center w-5 h-7 sm:w-6 sm:h-8 cursor-pointer"
+    aria-label={isOpen ? "Close badge case" : "Open badge case"}
   >
     <div className="w-5 h-7 rounded-sm bg-gradient-to-b from-[#F1F5F9] via-[#CBD5E1] to-[#64748B] border border-[#1E293B] shadow-[0_2px_4px_rgba(0,0,0,0.6)] flex flex-col items-center justify-between py-0.5">
       <div className="w-full flex justify-between px-0.5">
@@ -140,7 +139,7 @@ const FrontChromeLatch = ({ isOpen, onToggle }) => (
         />
       </svg>
     </div>
-  </div>
+  </button>
 );
 
 // Glass Lid Top Chrome Latch Brackets
@@ -174,16 +173,14 @@ export const GymBadgeCase = () => {
 
   // Container & Scroll In-View Observer
   const sectionRef = useRef(null);
-  const isInView = useInView(sectionRef, { 
-    margin: '-60px 0px -60px 0px', 
-    once: false 
-  });
-
   useEffect(() => {
-    if (isInView) {
-      setIsOpen(true);
-    }
-  }, [isInView]);
+    if (typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setIsOpen(true);
+    }, { rootMargin: '-60px 0px' });
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   // Parallax subtle tilt
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -258,6 +255,9 @@ export const GymBadgeCase = () => {
     { id: 'webgl', brand: 'webgl', name: 'WebGL & GLSL', work: 'GPU Shaders & Graphics Engines' }
   ];
 
+  const activeBadge = [...row1Badges, ...row2Badges, ...row3Badges]
+    .find((badge) => badge.id === (hoveredBadgeId || clickedBadgeId));
+
   return (
     <div
       ref={sectionRef}
@@ -301,7 +301,7 @@ export const GymBadgeCase = () => {
             - Default: rotateX: 48, rotateY: -5, rotateZ: 32 (Exact match to reference presentation box)
             - Hovered: rotateX: 20, rotateY: 0, rotateZ: 0 (Straight-on Accessible Inspection)
             ============================================================== */}
-        <motion.div
+        <Motion.div
           animate={{
             rotateX: isCaseHovered ? (20 + tilt.x * 0.05) : (48 + tilt.x * 0.08),
             rotateY: isCaseHovered ? (0 + tilt.y * 0.04) : (-5 + tilt.y * 0.08),
@@ -315,142 +315,34 @@ export const GymBadgeCase = () => {
             stiffness: 125, 
             mass: 0.9 
           }}
-          className="relative w-full aspect-[16/10.5] select-none will-change-transform"
+          className="badge-case-chassis relative w-full aspect-[16/10.5] select-none will-change-transform"
           style={{
             transformStyle: 'preserve-3d'
           }}
         >
-          {/* ==========================================================
-              1. FRONT WALL (Extruded 3D Height facing viewer in anodized orange with rounded corners)
-              - 38px height, rotated -90deg down
-              - Features diagonal black rubber corner grips and dual chrome latches
-              ========================================================== */}
-          <div 
-            className="absolute left-0 right-0 h-[38px] bg-gradient-to-b from-[#FF8C42] via-[#EA580C] to-[#9A3412] border-t-[1.5px] border-white/60 border-b-2 border-black/90 rounded-b-2xl flex items-center justify-between px-3 pointer-events-auto z-20 overflow-hidden"
-            style={{
-              bottom: 0,
-              transformOrigin: 'bottom center',
-              transform: 'rotateX(-90deg)',
-              transformStyle: 'preserve-3d'
-            }}
-          >
-            {/* Left Diagonal Black Protective Rubber Corner Grip */}
-            <div 
-              className="absolute left-0 bottom-0 top-0 w-20 pointer-events-none rounded-bl-2xl overflow-hidden"
-              style={{
-                background: 'linear-gradient(135deg, #111215 0%, #17181C 52%, transparent 53%)'
-              }}
-            />
-
-            {/* Right Diagonal Black Protective Rubber Corner Grip */}
-            <div 
-              className="absolute right-0 bottom-0 top-0 w-20 pointer-events-none rounded-br-2xl overflow-hidden"
-              style={{
-                background: 'linear-gradient(225deg, #111215 0%, #17181C 52%, transparent 53%)'
-              }}
-            />
-
-            {/* Solid Black Rubber Corner Caps with Rounded Base Corners */}
-            <div className="absolute left-0 top-0 bottom-0 w-4 bg-[#0F1013] border-r border-black/80 z-10 pointer-events-none rounded-bl-xl" />
-            <div className="absolute right-0 top-0 bottom-0 w-4 bg-[#0F1013] border-l border-black/80 z-10 pointer-events-none rounded-br-xl" />
-
-            {/* Left Front Chrome Draw Latch (at 22% width) */}
-            <div className="absolute left-[22%] -translate-x-1/2 -top-1 z-30">
+          <div className="badge-case-base" aria-hidden="true" />
+          <div className="badge-case-wall badge-case-wall--left" aria-hidden="true" />
+          <div className="badge-case-wall badge-case-wall--right" aria-hidden="true" />
+          <div className="badge-case-wall badge-case-wall--back" aria-hidden="true" />
+          <div className="badge-case-wall badge-case-wall--front">
+            <div className="badge-case-front-plate" aria-hidden="true" />
+            <div className="badge-case-latch badge-case-latch--left">
               <FrontChromeLatch isOpen={isOpen} onToggle={toggleLid} />
             </div>
-
-            {/* Chassis Title Mark (Compliant human typography without synthetic double slashes) */}
-            <div className="mx-auto text-[7.5px] font-mono font-bold tracking-[0.25em] text-white/90 uppercase select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] z-10">
-              TOOL BADGE CASE · ANODIZED ORANGE
-            </div>
-
-            {/* Right Front Chrome Draw Latch (at 78% width) */}
-            <div className="absolute left-[78%] -translate-x-1/2 -top-1 z-30">
+            <div className="badge-case-latch badge-case-latch--right">
               <FrontChromeLatch isOpen={isOpen} onToggle={toggleLid} />
             </div>
           </div>
-
-          {/* ==========================================================
-              2. LEFT SIDE WALL (Extruded 3D depth, rounded corners, zero protruding shadow smudges)
-              ========================================================== */}
-          <div 
-            className="absolute top-0 bottom-0 w-[38px] bg-gradient-to-r from-[#7C2D12] via-[#C2410C] to-[#EA580C] border-t border-white/40 border-l border-white/20 border-r border-black/80 rounded-l-2xl z-10 overflow-hidden"
-            style={{
-              left: 0,
-              transformOrigin: 'left center',
-              transform: 'rotateY(-90deg)'
-            }}
-          >
-            <div className="absolute bottom-0 left-0 right-0 h-4 bg-[#0F1013] border-t border-black/80 rounded-bl-xl" />
-            <div className="absolute top-0 left-0 right-0 h-4 bg-[#0F1013] border-b border-black/80 rounded-tl-xl" />
-          </div>
-
-          {/* ==========================================================
-              3. RIGHT SIDE WALL (Extruded 3D depth, rounded corners)
-              ========================================================== */}
-          <div 
-            className="absolute top-0 bottom-0 w-[38px] bg-gradient-to-l from-[#661E08] via-[#9A3412] to-[#EA580C] border-t border-white/30 border-r border-white/20 rounded-r-2xl z-10 overflow-hidden"
-            style={{
-              right: 0,
-              transformOrigin: 'right center',
-              transform: 'rotateY(90deg)'
-            }}
-          >
-            <div className="absolute bottom-0 left-0 right-0 h-4 bg-[#0F1013] border-t border-black/80 rounded-br-xl" />
-            <div className="absolute top-0 left-0 right-0 h-4 bg-[#0F1013] border-b border-black/80 rounded-tr-xl" />
-          </div>
-
-          {/* ==========================================================
-              4. BACK WALL (Connects Glass Lid via Heavy-Duty Chrome Hinges with rounded top edge)
-              ========================================================== */}
-          <div 
-            className="absolute left-0 right-0 h-[38px] bg-gradient-to-t from-[#9A3412] to-[#FF8C42] border-t border-white/30 rounded-t-2xl z-10 overflow-hidden"
-            style={{
-              top: 0,
-              transformOrigin: 'top center',
-              transform: 'rotateX(90deg)'
-            }}
-          >
-            <div className="absolute left-[20%] -translate-x-1/2 -top-1">
-              <ChromeHingeBracket />
-            </div>
-            <div className="absolute left-[80%] -translate-x-1/2 -top-1">
-              <ChromeHingeBracket />
-            </div>
-          </div>
-
-          {/* ==========================================================
-              5. MAIN TRAY & RECESSED MATTE BLACK VELVET BADGE BED
-              ========================================================== */}
-          <div 
-            className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#FF8C42] via-[#EA580C] to-[#9A3412] border-[6px] border-[#EA580C] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_50px_-15px_rgba(0,0,0,0.85)]"
-            style={{
-              transform: 'translateZ(0px)',
-              transformStyle: 'preserve-3d'
-            }}
-          >
-            <div className="absolute inset-0 rounded-xl pointer-events-none opacity-25 bg-gradient-to-tr from-transparent via-white/30 to-transparent" />
-
-            {/* Recessed Matte Black Velvet Cushion (Inset 12px) */}
-            <div className="absolute inset-[10px] sm:inset-[12px] rounded-xl bg-[#0B0C10] border-2 border-black/90 shadow-[inset_0_14px_35px_rgba(0,0,0,0.98),inset_0_2px_8px_rgba(0,0,0,0.9)] flex flex-col justify-around py-2.5 px-2 sm:px-4 overflow-visible">
-              
-              {/* Subtle Velvet Grain */}
-              <div 
-                className="absolute inset-0 rounded-xl opacity-15 pointer-events-none"
-                style={{
-                  backgroundImage: 'radial-gradient(rgba(255,255,255,0.2) 1px, transparent 1px)',
-                  backgroundSize: '8px 8px'
-                }}
-              />
-
+          <div className="badge-case-rim">
+            <div className="badge-case-cushion flex flex-col justify-around">
               {/* ROW 1: 5 PINS (Centered, matching photo) */}
-              <div className="relative z-20 flex justify-center items-center gap-4 sm:gap-6 w-full overflow-visible">
+              <div className="relative z-20 flex justify-center items-center gap-[clamp(4px,2.1vw,23px)] w-full overflow-visible">
                 {row1Badges.map((badge) => (
                   <EnamelPin
                     key={badge.id}
+                    id={badge.id}
                     brand={badge.brand}
                     name={badge.name}
-                    work={badge.work}
                     isHovered={hoveredBadgeId === badge.id}
                     isClicked={clickedBadgeId === badge.id}
                     onHoverStart={() => setHoveredBadgeId(badge.id)}
@@ -459,19 +351,18 @@ export const GymBadgeCase = () => {
                       e.stopPropagation();
                       setClickedBadgeId(prev => prev === badge.id ? null : badge.id);
                     }}
-                    isDark={isDark}
                   />
                 ))}
               </div>
 
               {/* ROW 2: 6 PINS (Centered, matching photo) */}
-              <div className="relative z-20 flex justify-center items-center gap-3 sm:gap-4.5 w-full overflow-visible">
+              <div className="relative z-20 flex justify-center items-center gap-[clamp(3px,1.7vw,17px)] w-full overflow-visible">
                 {row2Badges.map((badge) => (
                   <EnamelPin
                     key={badge.id}
+                    id={badge.id}
                     brand={badge.brand}
                     name={badge.name}
-                    work={badge.work}
                     isHovered={hoveredBadgeId === badge.id}
                     isClicked={clickedBadgeId === badge.id}
                     onHoverStart={() => setHoveredBadgeId(badge.id)}
@@ -480,19 +371,18 @@ export const GymBadgeCase = () => {
                       e.stopPropagation();
                       setClickedBadgeId(prev => prev === badge.id ? null : badge.id);
                     }}
-                    isDark={isDark}
                   />
                 ))}
               </div>
 
               {/* ROW 3: 7 PINS (Centered, matching photo) */}
-              <div className="relative z-20 flex justify-center items-center gap-2.5 sm:gap-3.5 w-full overflow-visible">
+              <div className="relative z-20 flex justify-center items-center gap-[clamp(2px,1.2vw,13px)] w-full overflow-visible">
                 {row3Badges.map((badge) => (
                   <EnamelPin
                     key={badge.id}
+                    id={badge.id}
                     brand={badge.brand}
                     name={badge.name}
-                    work={badge.work}
                     isHovered={hoveredBadgeId === badge.id}
                     isClicked={clickedBadgeId === badge.id}
                     onHoverStart={() => setHoveredBadgeId(badge.id)}
@@ -501,7 +391,6 @@ export const GymBadgeCase = () => {
                       e.stopPropagation();
                       setClickedBadgeId(prev => prev === badge.id ? null : badge.id);
                     }}
-                    isDark={isDark}
                   />
                 ))}
               </div>
@@ -513,11 +402,11 @@ export const GymBadgeCase = () => {
           {/* ==========================================================
               6. HINGED TRANSPARENT GLASS LID (Open upright perpendicular, shorter height)
               ========================================================== */}
-          <motion.div
+          <Motion.div
             animate={{
-              rotateX: isOpen ? (isCaseHovered ? -90 : -88) : -180,
-              height: isOpen ? (isCaseHovered ? '64%' : '68%') : '100%',
-              z: 38
+              rotateX: isOpen ? (isCaseHovered ? -87 : -78) : -179.5,
+              height: isOpen ? (isCaseHovered ? '67%' : '72%') : '100%',
+              z: 3
             }}
             transition={{ 
               type: 'spring', 
@@ -535,36 +424,9 @@ export const GymBadgeCase = () => {
               transformStyle: 'preserve-3d'
             }}
           >
-            <div 
-              className="absolute inset-0 rounded-2xl border-[6px] border-[#EA580C] shadow-[0_20px_50px_rgba(0,0,0,0.7)] overflow-hidden"
-              style={{
-                boxShadow: isOpen 
-                  ? '0 24px 60px -15px rgba(0,0,0,0.85), inset 0 2px 4px rgba(255,255,255,0.45)' 
-                  : '0 10px 30px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.5)'
-              }}
-            >
-              <div className="absolute inset-0 border-2 border-[#15161A] pointer-events-none" />
-
-              {/* Rubber Corner Bumper Guards on Lid */}
-              <div className="absolute top-0 left-0 w-3.5 h-3.5 bg-[#0F1013] border-r border-b border-black/80 pointer-events-none" />
-              <div className="absolute top-0 right-0 w-3.5 h-3.5 bg-[#0F1013] border-l border-b border-black/80 pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-3.5 h-3.5 bg-[#0F1013] border-r border-t border-black/80 pointer-events-none" />
-              <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#0F1013] border-l border-t border-black/80 pointer-events-none" />
-
-              {/* Crystal Clear Transparent Glass Pane */}
-              <div className="w-full h-full backdrop-blur-[0.5px] bg-white/[0.03]" />
-
-              {/* Diagonal Window Daylight Reflection Glare */}
-              <div 
-                className="absolute inset-0 pointer-events-none opacity-30"
-                style={{
-                  background: 'linear-gradient(115deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.06) 24%, transparent 44%, rgba(255,255,255,0.15) 70%, transparent 100%)'
-                }}
-              />
-
-              <div className="absolute inset-[2px] rounded-xl border border-white/20 pointer-events-none" />
+            <div className="badge-case-lid-rim" aria-hidden="true">
+              <div className="badge-case-glass" />
             </div>
-
             {/* Top Rim Chrome Latch Loops (Mounted at 22% and 78% width on the TOP rim, pointing UP) */}
             <div className="absolute -top-3 left-[22%] -translate-x-1/2 pointer-events-none">
               <LidTopLatchBracket />
@@ -573,23 +435,20 @@ export const GymBadgeCase = () => {
               <LidTopLatchBracket />
             </div>
 
-            {/* Black Rubber Grip Blocks on Top Rim */}
-            <div className="absolute -top-1 left-[40%] -translate-x-1/2 w-8 h-2 rounded-b-sm bg-[#111215] border border-black/80 pointer-events-none" />
-            <div className="absolute -top-1 left-[60%] -translate-x-1/2 w-8 h-2 rounded-b-sm bg-[#111215] border border-black/80 pointer-events-none" />
-
             {/* Heavy-Duty Chrome Hinges along bottom seam */}
-            <div className="absolute -bottom-2 left-[20%] -translate-x-1/2 z-30 pointer-events-none">
+            <div className="absolute -bottom-1 left-[20%] -translate-x-1/2 z-30 pointer-events-none">
               <ChromeHingeBracket />
             </div>
-            <div className="absolute -bottom-2 left-[80%] -translate-x-1/2 z-30 pointer-events-none">
+            <div className="absolute -bottom-1 left-[80%] -translate-x-1/2 z-30 pointer-events-none">
               <ChromeHingeBracket />
             </div>
-          </motion.div>
+          </Motion.div>
 
-        </motion.div>
+        </Motion.div>
 
       </div>
 
+      {isOpen && activeBadge && <BadgeTooltip badge={activeBadge} caseRef={sectionRef} isDark={isDark} />}
     </div>
   );
 };

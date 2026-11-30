@@ -3,6 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { favoriteTrack } from '../constants/favoriteTrack';
 
+const cardNarration = {
+  anime: 'moodAnime', basketball: 'moodBasketball', volleyball: 'moodVolleyball',
+  sketchbook: 'moodSketchbook', alltime_music: 'moodMusic', current_music: 'moodMusic', travel: 'moodTravel',
+};
+
 export default function MoodBoardSection() {
   const { isDark } = useTheme();
   const boardRef = useRef(null);
@@ -68,6 +73,7 @@ export default function MoodBoardSection() {
             <button
               onClick={handleReset}
               aria-label="Reset Board"
+              data-minute-detail="boardReset"
               className={`min-h-9 px-3 text-xs font-semibold rounded-lg border flex items-center justify-center transition-all duration-200 active:scale-95 ${
                 isDark
                   ? 'border-white/15 bg-white/5 hover:bg-white/10 text-gray-200 hover:border-[#ff5e1a]/60 shadow-sm'
@@ -112,6 +118,8 @@ export default function MoodBoardSection() {
           return (
             <motion.div
               key={`${card.id}-${scatterKey}`}
+              data-minute-detail={cardNarration[card.type]}
+              tabIndex={['anime', 'basketball', 'volleyball', 'travel'].includes(card.type) ? 0 : undefined}
               drag
               dragConstraints={boardRef}
               dragElastic={0.12}
