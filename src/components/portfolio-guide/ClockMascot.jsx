@@ -2,36 +2,40 @@
 import { OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { createClockRig } from './clockRig';
 
-export default function ClockMascot({ pose, paused, speaking, readViseme }) {
+export default function ClockMascot({ pose, animateMouth, faceScreen, readViseme, onFallback }) {
   const canvasRef = useRef(null);
-  const playback = useRef({ pose, paused, speaking, refresh: null });
+  const playback = useRef({ pose, animateMouth, faceScreen, refresh: null });
 
   useEffect(() => {
     const settings = playback.current;
     settings.pose = pose;
-    settings.paused = paused;
-    settings.speaking = speaking;
+    settings.animateMouth = animateMouth;
+    settings.faceScreen = faceScreen;
     settings.refresh?.();
-  }, [pose, paused, speaking]);
+  }, [pose, animateMouth, faceScreen]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
-    if (!context) return;
-
     let renderer;
     try {
+      const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+      if (!context) {
+        onFallback(true);
+        return;
+      }
       renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
     } catch {
+      onFallback(true);
       return;
     }
 
     const settings = playback.current;
     const scene = new Scene();
     const actor = canvas.closest('.clock-guide-actor');
+    const turn = canvas.parentElement.querySelector('.minute-pirouette-turn');
     const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
     camera.position.set(0, -0.21, 6);
-    const color = getComputedStyle(canvas).getPropertyValue('--guide-orange').trim() || '#ff5e1a';
+    const color = getComputedStyle(canvas).getPropertyValue('--minute-orange').trim();
     const rig = createClockRig(scene, color);
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointer = { x: 0, y: 0 };
@@ -44,19 +48,33 @@ export default function ClockMascot({ pose, paused, speaking, readViseme }) {
     const render = (now) => {
       frame = 0;
       if (!visible || document.hidden || lost) return;
+      const contactPhase = actor?.dataset.contactPhase;
+      if (contactPhase === 'away') {
+        previous = 0;
+        frame = requestAnimationFrame(render);
+        return;
+      }
 
-      // Only render a still when the visitor has requested less motion.
-      const still = settings.paused || preference.matches;
+      // Reduced motion keeps the body still while speech can still move the mouth.
+      const still = preference.matches;
       const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 1 / 60;
       previous = now;
       const travelPose = actor?.dataset.pose;
-      const physicalPose = travelPose === 'fly' && actor?.dataset.interrupted ? 'dash' : travelPose || settings.pose;
+      const turning = contactPhase === 'departing' || contactPhase === 'returning';
+      let physicalPose = settings.pose;
+      if (contactPhase === 'excited') physicalPose = 'celebrate';
+      else if (turning) physicalPose = 'fly';
+      else if (travelPose === 'fly' && physicalPose !== 'happy') physicalPose = actor?.dataset.interrupted ? 'dash' : 'fly';
+      const transform = turning ? getComputedStyle(turn).transform : 'none';
+      const matrix = transform === 'none' ? null : new DOMMatrixReadOnly(transform);
+      const turnAngle = matrix ? Math.atan2(matrix.m31, matrix.m11) : 0;
       // Sample the real playback time so seeking, buffering and interrupts stay in step.
-      const viseme = still ? null : readViseme();
-      rig.update(now / 1000, dt, physicalPose, pointer, still, viseme, settings.speaking);
+      const viseme = settings.animateMouth ? readViseme() : null;
+      if (settings.faceScreen) clearPointer();
+      rig.update(now / 1000, dt, physicalPose, pointer, still, viseme, settings.faceScreen, turnAngle);
       renderer.render(scene, camera);
       canvas.dataset.ready = 'true';
-      if (!still) frame = requestAnimationFrame(render);
+      if (!still || settings.animateMouth) frame = requestAnimationFrame(render);
     };
 
     const refresh = () => {
@@ -83,7 +101,7 @@ export default function ClockMascot({ pose, paused, speaking, readViseme }) {
     };
 
     const move = (event) => {
-      if (event.pointerType === 'touch' || settings.paused || preference.matches) return;
+      if (event.pointerType === 'touch' || preference.matches || settings.faceScreen) return;
       const bounds = canvas.getBoundingClientRect();
       const clamp = (value) => Math.max(-1, Math.min(1, value));
       pointer.x = clamp((event.clientX - bounds.left - bounds.width / 2) / 330);
@@ -97,6 +115,7 @@ export default function ClockMascot({ pose, paused, speaking, readViseme }) {
       event.preventDefault();
       lost = true;
       delete canvas.dataset.ready;
+      onFallback(true);
       refresh();
     };
     const onContextRestored = () => {
@@ -129,7 +148,7 @@ export default function ClockMascot({ pose, paused, speaking, readViseme }) {
       rig.dispose();
       renderer.dispose();
     };
-  }, [readViseme]);
+  }, [onFallback, readViseme]);
 
   return <canvas ref={canvasRef} className="clock-guide-canvas" aria-hidden="true" />;
 }

@@ -315,6 +315,7 @@ export const GymBadgeCase = () => {
             stiffness: 125, 
             mass: 0.9 
           }}
+          data-minute-detail="credentials"
           className="badge-case-chassis relative w-full aspect-[16/10.5] select-none will-change-transform"
           style={{
             transformStyle: 'preserve-3d'

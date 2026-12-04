@@ -4,12 +4,13 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { useMusic } from '../context/MusicContext';
-import { designData } from '../constants/data';
+import { designData, findCaseStudy } from '../constants/data';
 import { LampPullRope } from './LampPullRope';
 
 const GlobalHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const path = location.pathname.replace(/\/+$/, '') || '/';
   const { isDark, isBulbBroken } = useTheme();
   const { isPlaying, isPastHero, handleHeaderPlayClick } = useMusic();
   const [textIndex, setTextIndex] = useState(0);
@@ -490,8 +491,7 @@ const GlobalHeader = () => {
             </motion.div>
           )}
         </AnimatePresence>
-        {!isMonitorOpen && (isPastHero || isStudioZoneOpen || location.pathname === '/summary' || location.pathname === '/work/otakucircle')
-          && ['/', '/summary', '/work/otakucircle'].includes(location.pathname.replace(/\/+$/, '') || '/')
+        {!isMonitorOpen && ((path === '/' && (isPastHero || isStudioZoneOpen)) || path === '/summary' || findCaseStudy(path))
           && <MinuteChatButton />}
       </div>
     </header>

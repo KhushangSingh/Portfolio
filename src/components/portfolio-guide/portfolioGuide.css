@@ -1,3 +1,5 @@
+:root { --minute-orange: #ff681f; }
+
 .clock-guide {
   --guide-orange: var(--scrollbar-accent, #ff5e1a);
   --guide-surface: #131211;
@@ -57,6 +59,32 @@
   will-change: transform;
 }
 
+.clock-guide-actor[data-contact-editing] {
+  width: clamp(62px, 7vw, 104px);
+}
+
+.clock-guide-actor[data-contact-phase="away"] { visibility: hidden; }
+.clock-guide-actor:is([data-contact-phase="departing"], [data-contact-phase="returning"]) { will-change: transform; }
+
+[data-minute-process-space] { display: none; }
+
+@media (width < 1024px) {
+  body:has(.clock-guide[data-guide-active]) [data-minute-process-space] {
+    display: block;
+    height: 172px;
+  }
+}
+
+@media (width >= 1024px) {
+  [data-minute-process-space] {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 70%;
+    pointer-events: none;
+  }
+}
+
 .clock-guide-launcher {
   position: relative;
   display: block;
@@ -71,6 +99,8 @@
 }
 
 .clock-guide-actor[data-pose="fly"] .clock-guide-launcher,
+.clock-guide-actor[data-contact-editing] .clock-guide-launcher,
+.clock-guide-launcher:disabled,
 html.lenis-scrolling .clock-guide-launcher {
   pointer-events: none;
 }
@@ -88,18 +118,43 @@ html.lenis-scrolling .clock-guide-launcher {
   display: grid;
   place-items: center;
   pointer-events: none;
-  filter: drop-shadow(0 3px 4px rgb(25 12 7 / 42%));
+  filter: drop-shadow(0 0 4px rgb(255 104 31 / 26%)) drop-shadow(0 3px 4px rgb(25 12 7 / 36%));
   transition: transform .28s ease;
 }
 
-.clock-guide-model .clock-guide-portrait {
-  width: 94%;
-  height: 96%;
+.clock-actor-portrait {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.clock-guide-model:has(canvas[data-ready="true"]) .clock-guide-portrait {
+.clock-guide-model:has(canvas[data-ready="true"]) .minute-pirouette-turn,
+.clock-actor-portrait:has(.clock-actor-frames[data-ready="true"]) .clock-actor-still {
   visibility: hidden;
 }
+
+.minute-pirouette[data-twirling] .clock-actor-frames { display: none; }
+.minute-pirouette[data-twirling] .clock-actor-portrait .clock-actor-still { visibility: inherit; }
+
+.clock-actor-still,
+.clock-actor-frames {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+.clock-actor-still { width: 100%; height: 100%; object-fit: contain; }
+
+.clock-actor-frames {
+  width: 1000%;
+  height: calc(var(--minute-pose-count) * 100%);
+  max-width: none;
+  opacity: 0;
+  transform: translate(var(--minute-portrait-x, 0%), var(--minute-actor-y, var(--minute-portrait-y)));
+}
+
+.clock-actor-frames[data-ready="true"] { opacity: 1; }
+.clock-guide-actor[data-pose="fly"] .clock-actor-portrait { --minute-actor-y: calc(-400% / var(--minute-pose-count)); }
 
 .clock-guide-actor[data-direction="left"] .clock-guide-model {
   transform: rotate(-14deg);
@@ -109,46 +164,11 @@ html.lenis-scrolling .clock-guide-launcher {
   transform: rotate(14deg);
 }
 
-.clock-guide-greeting {
-  width: max-content;
-  padding: .29rem .52rem;
-  border: 1px solid var(--guide-line);
-  border-radius: .65rem;
-  background: var(--guide-surface);
-  color: var(--guide-text);
-  font-size: .75rem;
-  font-weight: 730;
+.clock-guide-float {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-}
-
-.clock-guide-greeting {
-  display: none;
-  position: absolute;
-  top: 2%;
-  left: 76%;
-  padding: .31rem .63rem;
-  background: var(--guide-orange);
-  color: #25150e;
-  border-color: #25150e;
-  font-size: 1rem;
-}
-
-.clock-guide-greeting::before {
-  content: "";
-  position: absolute;
-  left: .35rem;
-  bottom: -.27rem;
-  width: .5rem;
-  height: .5rem;
-  transform: rotate(45deg);
-  border-right: 1px solid #25150e;
-  border-bottom: 1px solid #25150e;
-  background: var(--guide-orange);
-}
-
-.clock-guide-actor[data-pose="greet"] .clock-guide-greeting {
-  display: block;
-  animation: clock-guide-enter .22s ease-out both;
+  transform-origin: 50% 92%;
 }
 
 .clock-guide-dock {
@@ -164,9 +184,8 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-guide-panel, .clock-guide-tour {
-  width: min(25rem, calc(100vw - 2.5rem));
   border: 1px solid var(--guide-line);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--guide-surface);
   box-shadow: 0 18px 60px rgb(0 0 0 / 32%);
   overflow: hidden;
@@ -174,9 +193,10 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-guide-panel {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  max-height: min(39rem, calc(100dvh - 2.5rem));
+  display: flex;
+  flex-direction: column;
+  width: min(20.5rem, calc(100vw - 2.5rem));
+  max-height: min(26rem, calc(100dvh - 2.5rem));
 }
 
 @keyframes clock-guide-enter {
@@ -186,11 +206,8 @@ html.lenis-scrolling .clock-guide-launcher {
 
 .clock-guide-header {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: 6.4rem;
-  padding: .75rem 1rem;
+  flex: none;
+  padding: .72rem .75rem .2rem;
   background:
     radial-gradient(ellipse at 70% 65%, color-mix(in srgb, var(--guide-orange) 16%, transparent), transparent 64%),
     repeating-linear-gradient(0deg, transparent 0 15px, color-mix(in srgb, var(--guide-line) 26%, transparent) 15px 16px),
@@ -198,27 +215,30 @@ html.lenis-scrolling .clock-guide-launcher {
     var(--guide-paper);
 }
 
-.clock-guide-header-copy {
-  position: relative;
-  z-index: 1;
-}
-
 #clock-guide-title {
   margin: 0;
-  font-size: clamp(1.8rem, 6vw, 2.75rem);
-  font-weight: 830;
-  line-height: 1;
-  letter-spacing: -.075em;
+  padding-inline-end: 3rem;
+  font-size: 1.4rem;
+  font-weight: 780;
+  line-height: 1.08;
+  letter-spacing: -.04em;
 }
 
-.clock-guide button:is(.clock-guide-close, .clock-guide-motion, .clock-guide-tour-button) {
-  min-height: 44px;
+.clock-guide-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: .7rem;
+}
+
+.clock-guide button:is(.clock-guide-close, .clock-guide-mascot-toggle, .clock-guide-tour-button) {
+  min-height: 34px;
   color: var(--guide-muted);
-  font-size: .77rem;
+  font-size: .74rem;
   font-weight: 690;
 }
 
-.clock-guide button:is(.clock-guide-close, .clock-guide-motion, .clock-guide-tour-button):hover {
+.clock-guide button:is(.clock-guide-close, .clock-guide-mascot-toggle, .clock-guide-tour-button):hover {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--guide-text);
@@ -228,22 +248,21 @@ html.lenis-scrolling .clock-guide-launcher {
   color: var(--guide-link);
 }
 
-.clock-guide-close, .clock-guide-motion {
-  position: absolute;
-  right: .8rem;
-  z-index: 2;
-  text-align: right;
-}
-
 .clock-guide .clock-guide-close {
-  top: .15rem;
+  position: absolute;
+  top: .25rem;
+  right: .4rem;
   display: grid;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
+  width: 2.125rem;
   place-items: center;
 }
-.clock-guide-motion { bottom: .16rem; }
+
+.clock-guide .clock-guide-close:hover {
+  border-radius: .35rem;
+  background: color-mix(in srgb, var(--guide-text) 8%, transparent);
+}
+
+.clock-guide-mascot-toggle { margin-inline-start: auto; }
 
 .clock-guide-canvas {
   position: absolute;
@@ -254,35 +273,38 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-guide-log {
-  max-height: 21rem;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: .8rem .95rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding: .55rem .7rem;
   border-top: 1px solid var(--guide-line);
   border-bottom: 1px solid var(--guide-line);
 }
 
-.clock-guide-exchange + .clock-guide-exchange { margin-top: .8rem; }
+.clock-guide-exchange + .clock-guide-exchange { margin-top: .55rem; }
 
 .clock-guide-question, .clock-guide-reply {
   max-width: 95%;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: .91rem;
-  line-height: 1.48;
+  font-size: .81rem;
+  line-height: 1.36;
 }
 
 .clock-guide-reply {
-  padding: .64rem .76rem;
+  padding: .45rem .6rem;
   border-radius: .3rem .85rem .85rem;
   background: var(--guide-raised);
 }
 
 .clock-guide-question {
-  margin: 0 0 .5rem auto;
+  margin: 0 0 .35rem auto;
   width: fit-content;
-  padding: .46rem .68rem;
+  padding: .38rem .58rem;
   border-radius: .85rem .3rem .85rem .85rem;
   background: var(--guide-paper);
 }
@@ -298,40 +320,33 @@ html.lenis-scrolling .clock-guide-launcher {
   padding: 0 .15rem;
 }
 
-.clock-guide-reply-actions :is(button, a), .clock-guide-suggestions button {
+.clock-guide-reply-actions a, .clock-guide-suggestions button {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 30px;
   color: var(--guide-link);
-  font-size: .77rem;
+  font-size: .73rem;
   font-weight: 685;
   text-align: left;
 }
 
-.clock-guide-reply-actions :is(button, a):hover, .clock-guide-suggestions button:hover {
+.clock-guide-reply-actions a:hover, .clock-guide-suggestions button:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.clock-guide-speech-status {
-  padding: .4rem .95rem 0;
-  color: var(--guide-muted);
-  font-size: .8rem;
-}
-
 .clock-guide-entry {
-  padding: .7rem .95rem .9rem;
+  flex: none;
+  padding: .5rem .7rem .62rem;
 }
 
 .clock-guide-suggestions {
-  margin-bottom: .4rem;
-  gap: .25rem .36rem;
+  margin-bottom: .25rem;
+  gap: .15rem .7rem;
 }
 
 .clock-guide-suggestions button {
-  padding: .15rem .54rem;
-  border: 1px solid var(--guide-line);
-  border-radius: 999px;
+  padding-block: .1rem;
 }
 
 .clock-guide-entry form {
@@ -343,13 +358,13 @@ html.lenis-scrolling .clock-guide-launcher {
 .clock-guide-entry input {
   flex: 1;
   min-width: 0;
-  min-height: 45px;
+  min-height: 39px;
   padding: 0 .7rem;
   border: 1px solid var(--guide-line);
   border-radius: .6rem;
   background: var(--guide-raised);
   color: var(--guide-text);
-  font-size: 1rem;
+  font-size: .87rem;
 }
 
 .clock-guide-entry input::placeholder {
@@ -371,6 +386,8 @@ html.lenis-scrolling .clock-guide-launcher {
   background: var(--guide-orange);
   color: #25150e;
 }
+
+.clock-guide-entry button.clock-guide-primary { min-height: 39px; padding: .35rem .65rem; }
 
 .clock-guide button.clock-guide-primary:hover {
   background: #ff854e;
@@ -419,11 +436,7 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 @media (max-width: 480px) {
-  .clock-guide:has(.clock-guide-actor[data-pose="greet"]) { z-index: 10001; }
-
-  .clock-guide-actor[data-pose="greet"] .clock-guide-launcher {
-    pointer-events: none;
-  }
+  .clock-guide:has(.clock-guide-actor[data-intro-stage="greeting"]) { z-index: 10001; }
 
   .clock-guide-dock {
     right: max(.75rem, env(safe-area-inset-right));
@@ -435,24 +448,25 @@ html.lenis-scrolling .clock-guide-launcher {
   }
 
   .clock-guide-panel {
-    width: min(25rem, calc(100vw - 1.5rem));
-    max-height: min(38rem, calc(100dvh - 1.5rem));
+    width: min(20.5rem, calc(100vw - 1.5rem));
+    max-height: min(26rem, calc(100dvh - 1.5rem));
   }
 
-  .clock-guide-reply-actions :is(button, a), .clock-guide-suggestions button {
-    min-height: 40px;
+  .clock-guide-reply-actions a, .clock-guide-suggestions button {
+    min-height: 36px;
   }
 
-  .clock-guide-suggestions button {
-    padding-right: .39rem;
-    padding-left: .39rem;
-  }
+  .clock-guide-entry input { font-size: 1rem; }
 }
 
 @media (max-height: 540px) {
   .clock-guide-actor { width: 80px; }
-  .clock-guide-header { min-height: 5.8rem; }
-  .clock-guide-entry { padding-block: .55rem; }
+}
+
+@media (width < 520px) {
+  .clock-guide-actor:is([data-intro-stage="approaching"], [data-intro-stage="invite"], [data-intro-stage="leaving"]) {
+    width: 68px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -460,43 +474,28 @@ html.lenis-scrolling .clock-guide-launcher {
   .clock-guide-model { transition: none; }
 }
 
-
 .minute-chat-button {
   --guide-orange: var(--scrollbar-accent, #ff5e1a);
-  position: relative;
   display: inline-grid;
   place-items: center;
+  padding: 0;
   flex: none;
   width: 42px;
   height: 42px;
-  border: 1px solid rgb(255 115 49 / 35%);
-  border-radius: 13px;
-  background: #17100d;
-  color: #fff8ee;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   pointer-events: auto;
 }
 
-.light .minute-chat-button { background: #fff4e8; color: #251710; }
-.minute-chat-button:hover { border-color: var(--guide-orange); }
 .minute-chat-button:focus-visible { outline: 2px solid var(--guide-orange); outline-offset: 3px; }
-.minute-chat-button .clock-guide-portrait { width: 28px; height: 28px; }
-
-.minute-chat-button span {
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  width: max-content;
-  padding: .24rem .48rem;
-  border-radius: .4rem;
-  background: #17100d;
-  color: #fff8ee;
-  font-size: .72rem;
-  font-weight: 700;
-  pointer-events: none;
-  opacity: 0;
+.minute-chat-button .clock-guide-portrait {
+  filter: drop-shadow(0 0 2px rgb(255 104 31 / 27%));
 }
 
-.minute-chat-button:is(:hover, :focus-visible) span { opacity: 1; }
+.minute-chat-button:is(:hover, [data-minute-invited]) .clock-guide-portrait {
+  filter: drop-shadow(0 0 6px rgb(255 104 31 / 48%));
+}
 
 .clock-guide-note {
   position: absolute;
@@ -514,6 +513,22 @@ html.lenis-scrolling .clock-guide-launcher {
   font-weight: 570;
   line-height: 1.36;
   pointer-events: none;
+}
+
+@media (width < 520px) {
+  .clock-guide-actor[data-intro-stage="invite"] .clock-guide-note {
+    padding: .5rem .65rem;
+    font-size: .8rem;
+    line-height: 1.3;
+  }
+}
+
+@media (width < 360px) {
+  .clock-guide-actor[data-intro-stage="greeting"] .clock-guide-note {
+    padding: .375rem .55rem;
+    font-size: .8rem;
+    line-height: 1.25;
+  }
 }
 
 .clock-guide-note::after {
@@ -535,7 +550,6 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-guide-actor[data-pose="fly"] .clock-guide-note { visibility: hidden; }
-.clock-guide-voice { margin-left: .7rem; }
 
 @media (max-width: 440px) {
   .minute-chat-button { width: 38px; height: 38px; }
@@ -576,13 +590,43 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .clock-guide:not([data-motion-paused]) .clock-guide-actor[data-stage="edge"]:not([data-pose]) .clock-guide-model {
-    animation: clock-guide-edge-bob 5.4s ease-in-out infinite;
+  .clock-guide-actor[data-intro-stage="greeting"] .clock-guide-note {
+    animation: minute-appear 180ms ease-out calc(var(--minute-projection-time) - 90ms) both;
   }
 
-  @keyframes clock-guide-edge-bob {
-    0%, 100% { translate: 0 0; }
-    50% { translate: 0 -7px; }
+  .clock-guide-actor:not([data-pose="fly"]) .clock-guide-float {
+    animation: clock-guide-hover 4.6s ease-in-out infinite;
+  }
+
+  .clock-guide-actor[data-contact-phase] .clock-guide-float { animation-play-state: paused; }
+
+  .clock-guide-actor[data-contact-phase="excited"] .clock-guide-model:not(:has(canvas[data-ready="true"])) .minute-pirouette {
+    animation: minute-contact-pop 300ms ease-in-out;
+  }
+
+  @keyframes minute-contact-pop {
+    0%, 100% { transform: translateY(0) scale(1); }
+    24% { transform: translateY(2px) scale(1.05, .94); }
+    64% { transform: translateY(-5px) scale(1.06); }
+  }
+
+  .clock-guide-actor[data-projection="enter"] .clock-guide-float {
+    animation-delay: var(--minute-projection-time);
+  }
+
+  @keyframes clock-guide-hover {
+    0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+    50% { transform: translateY(-6px) rotate(1.5deg); }
+  }
+
+  .clock-guide-model:not(:has(canvas[data-ready="true"])) .clock-actor-portrait:is([data-expression="greet"], [data-expression="wave"], [data-expression="celebrate"]) {
+    animation: clock-portrait-hop 1.18s ease-out both;
+  }
+
+  @keyframes clock-portrait-hop {
+    0%, 44%, 100% { transform: translateY(0); }
+    52%, 83% { transform: translateY(2px); }
+    67% { transform: translateY(-7px); }
   }
 }
 

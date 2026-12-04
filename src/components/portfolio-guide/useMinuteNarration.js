@@ -112,11 +112,12 @@ export function useMinuteNarration(path, quiet, onChange, holdSection) {
 
     function selectDetail(event) {
       const target = detailAt(event.target);
-      if (target) {
-        clearTimeout(detailTimer);
-        clearTimeout(sectionTimer);
-        announce(target.dataset.minuteDetail, target, 'detail');
-      }
+      if (!target) return;
+      // The pull rope handles touch directly and can consume the later click.
+      if (event.type === 'pointerdown' && (event.pointerType !== 'touch' || target.dataset.minuteDetail !== 'lamp')) return;
+      clearTimeout(detailTimer);
+      clearTimeout(sectionTimer);
+      announce(target.dataset.minuteDetail, target, 'detail');
     }
 
     const main = document.getElementById('main-content');
@@ -128,6 +129,7 @@ export function useMinuteNarration(path, quiet, onChange, holdSection) {
     document.addEventListener('pointerout', pointerOut);
     document.addEventListener('focusin', focusIn);
     document.addEventListener('focusout', focusOut);
+    document.addEventListener('pointerdown', selectDetail, true);
     document.addEventListener('click', selectDetail, true);
     settle();
 
@@ -141,6 +143,7 @@ export function useMinuteNarration(path, quiet, onChange, holdSection) {
       document.removeEventListener('pointerout', pointerOut);
       document.removeEventListener('focusin', focusIn);
       document.removeEventListener('focusout', focusOut);
+      document.removeEventListener('pointerdown', selectDetail, true);
       document.removeEventListener('click', selectDetail, true);
     };
   }, [path, quiet, onChange, holdSection]);

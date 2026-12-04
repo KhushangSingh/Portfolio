@@ -773,6 +773,7 @@ export const LampPullRope = () => {
 
           {/* Knurled Handle Body: Pure orange in both modes, white on flash */}
           <rect 
+            data-minute-rope-handle
             x={-7.5} 
             y={3} 
             width={15} 

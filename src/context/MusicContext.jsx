@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { favoriteTrack } from '../constants/favoriteTrack';
+import { getMusicVolume, useMusicVolume } from '../utils/portfolioAudioMix';
 
 // --- BUILT-IN CHILL LO-FI AUDIO ENGINE (Fallback if streaming is blocked) ---
 class VinylAudioEngine {
@@ -17,7 +18,7 @@ class VinylAudioEngine {
     if (!AudioCtx) return;
     this.ctx = new AudioCtx();
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+    this.masterGain.gain.setValueAtTime(getMusicVolume() * .45, this.ctx.currentTime);
     this.masterGain.connect(this.ctx.destination);
   }
 
@@ -130,6 +131,12 @@ export const MusicProvider = ({ children }) => {
   const audioRef = useRef(null);
   const playbackRequest = useRef(0);
   const wantsMusic = useRef(false);
+  const musicVolume = useMusicVolume();
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = musicVolume;
+    audioEngine.masterGain?.gain.setTargetAtTime(musicVolume * .45, audioEngine.ctx.currentTime, .08);
+  }, [musicVolume]);
 
   function playMusic() {
     const audio = audioRef.current;
@@ -137,7 +144,7 @@ export const MusicProvider = ({ children }) => {
 
     wantsMusic.current = true;
     const request = ++playbackRequest.current;
-    audio.volume = 0.85;
+    audio.volume = getMusicVolume();
     audio.playbackRate = 1;
     setIsPlaying(true);
     audio.play()?.catch(() => {

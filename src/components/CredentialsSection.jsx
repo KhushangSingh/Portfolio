@@ -28,7 +28,7 @@ export const CredentialsSection = () => {
               Hard Skills · Tool Stack · Verified Learning
             </span>
             <h3 className="text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[0.95]">
-              Arsenal & Credentials
+              Tools & Badges
             </h3>
           </div>
 

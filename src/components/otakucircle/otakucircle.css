@@ -35,10 +35,14 @@
   --oc-paper-tint: rgb(253 164 175 / 9%);
   --oc-accent-ink: #260b12;
   --oc-positive: #86efac;
-  --oc-gutter: clamp(1.125rem, 5vw, 5rem);
-  --oc-header-offset: 5.25rem;
-  display: grid;
-  grid-template-columns: clamp(8.5rem, 14vw, 13rem) minmax(0, 1fr);
+  --case-bg: var(--oc-bg);
+  --case-fg: var(--oc-fg);
+  --case-muted: var(--oc-muted);
+  --case-line: var(--oc-line);
+  --case-surface: var(--oc-surface);
+  --case-accent: var(--oc-accent);
+  --case-accent-ink: var(--oc-accent-ink);
+  --case-tint: var(--oc-paper-tint);
   color: var(--oc-fg);
   background: var(--oc-bg);
   font-size: 1rem;
@@ -60,15 +64,8 @@
   --oc-positive: #166534;
 }
 
-.oc-case-content { min-width: 0; }
-
-.oc-case :focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 4px;
-}
-
 .oc-wrap {
-  width: min(100% - var(--oc-gutter) * 2, 78rem);
+  width: min(100% - var(--case-gutter) * 2, 78rem);
   margin-inline: auto;
 }
 
@@ -164,60 +161,9 @@
   font-size: .875rem;
 }
 
-.oc-chapter-nav {
-  --oc-chapter-top: clamp(13.25rem, 27svh, 17rem);
-  position: sticky;
-  top: var(--oc-chapter-top);
-  align-self: start;
-  z-index: 60;
-  margin-top: var(--oc-chapter-top);
-  max-block-size: calc(100svh - var(--oc-chapter-top) - .75rem);
-  overflow-y: auto;
-  padding-inline: clamp(1.25rem, 3.35vw, 3rem) .6rem;
-}
-
-.oc-chapter-toggle { display: none; }
-.oc-back-link {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  min-height: 3rem;
-  margin-top: clamp(3.25rem, 10svh, 6rem);
-  padding-inline: 1.15rem;
-  border: 1px solid var(--oc-accent);
-  border-radius: .45rem;
-  background: var(--oc-accent);
-  color: var(--oc-accent-ink);
-  font-size: .95rem;
-  font-weight: 750;
-}
-.oc-back-link:hover { background: var(--oc-fg); color: var(--oc-bg); border-color: var(--oc-fg); }
-
-.oc-chapter-links {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.oc-chapter-links a {
-  display: flex;
-  align-items: center;
-  min-height: clamp(3.25rem, 7svh, 3.8rem);
-  padding-inline: .85rem .45rem;
-  border-radius: .45rem;
-  color: var(--oc-muted);
-  font-size: clamp(1rem, 1.35vw, 1.15rem);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.oc-chapter-links a:hover,
-.oc-chapter-links a[aria-current] { color: var(--oc-accent); }
-.oc-chapter-links a[aria-current] { background: var(--oc-paper-tint); }
-
 .oc-section {
   padding-block: clamp(3.75rem, 8vw, 8rem);
-  scroll-margin-top: var(--oc-header-offset);
+  scroll-margin-top: var(--case-header-offset);
 }
 
 .oc-demo-section { padding-block-start: clamp(1.75rem, 4vw, 3.5rem); }
@@ -677,39 +623,8 @@
   to { opacity: 1; translate: none; filter: none; }
 }
 
-@media (min-width: 62rem) and (max-height: 38rem) {
-  .oc-chapter-nav { --oc-chapter-top: clamp(6rem, 20svh, 9rem); }
-  .oc-back-link { margin-top: 2.5rem; }
-}
-
 @media (max-width: 61.99rem) {
-  .oc-case { --oc-header-offset: 7.5rem; display: block; padding-top: 11.25rem; }
   .oc-hero { padding-top: .9rem; scroll-margin-top: 11.25rem; }
-  .oc-chapter-nav { display: flex; align-items: center; gap: .65rem; position: relative; top: auto; width: max-content; max-block-size: none; overflow: visible; margin: 0 0 0 var(--oc-gutter); padding: 0; }
-  .oc-back-link { margin-top: 0; }
-  .oc-chapter-toggle {
-    display: flex;
-    align-items: center;
-    gap: .7rem;
-    min-height: 3rem;
-    padding-inline: .75rem;
-    color: var(--oc-fg);
-    background: var(--oc-surface);
-    border: 1px solid var(--oc-line);
-    border-radius: .45rem;
-    font-size: .9rem;
-  }
-  .oc-chapter-links {
-    display: none;
-    position: absolute;
-    inset: calc(100% + .3rem) auto auto 0;
-    min-width: 11rem;
-    padding: .35rem;
-    background: var(--oc-surface);
-    border: 1px solid var(--oc-line);
-    border-radius: .45rem;
-  }
-  .oc-chapter-nav[data-open="true"] .oc-chapter-links { display: flex; }
 }
 
 @media (max-width: 44rem) {
@@ -730,7 +645,6 @@
 }
 
 @media (max-width: 28rem) {
-  .oc-case { --oc-gutter: 1rem; }
   .oc-market-group { grid-template-columns: minmax(0, 1fr); }
   .oc-research-decisions dl,
   .oc-comparison-list dl,

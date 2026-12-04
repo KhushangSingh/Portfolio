@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import BrandMark from './BrandMark';
 import AppleBrowserMockup from './AppleBrowserMockup';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { designData } from '../constants/data';
 import { OTAKU_CIRCLE_CASE_STUDY } from '../constants/otakuCircle';
@@ -59,16 +58,18 @@ export default function PortfolioSummary() {
       linkText: 'Read the OtakuCircle case study',
     },
     {
-      id: 'squadsync',
-      title: 'SquadSync',
+      id: 'clanforge',
+      title: 'ClanForge',
       badge: 'Product Suite',
       badgeColor: 'bg-pink-500/15 text-pink-600 dark:text-pink-400 border-pink-500/30',
       year: '2024',
       role: 'Product Designer & Interaction Architect',
-      desc: 'Merit-based collaboration platform connecting university students based on competency with a structured Request & Approval workflow. Replaced chaotic social groups with verified skill matching, workspaces and applicant review dashboards.',
-      tags: ['Product Design', 'Figma Systems', 'Applicant Dashboards', 'Workflow Logic'],
-      image: '/images/squadsync_cover.jpg',
-      alt: 'SquadSync desktop experience',
+      desc: 'Students can find teams with open roles for hackathons, sports and other campus activities. A structured join request helps applicants introduce themselves and gives hosts a way to review each request.',
+      tags: ['Product Design', 'Figma', 'Team Discovery', 'Request Flow'],
+      image: '/images/clanforge-live.webp',
+      alt: 'ClanForge team discovery screen',
+      link: '/work/clanforge',
+      linkText: 'Read the ClanForge case study',
     },
     {
       id: 'ledgerly',
@@ -79,8 +80,10 @@ export default function PortfolioSummary() {
       role: 'Design Engineer & Architect',
       desc: 'A centralized high-speed digital vault built to eliminate bookmark clutter. Provides a structured environment where developers and designers discover domain-specific resources and maintain personal interactive repositories with instant retrieval.',
       tags: ['React Architecture', 'High-Speed Vaults', 'Tailwind CSS', 'Design Tokens'],
-      image: '/images/ledgerly_cover.jpg',
+      image: '/images/case-studies/ledgerly/landing.webp',
       alt: 'Ledgerly desktop experience',
+      link: '/work/ledgerly',
+      linkText: 'Read the Ledgerly case study',
     },
   ];
 
@@ -104,11 +107,13 @@ export default function PortfolioSummary() {
           <div className="flex items-center gap-2.5">
             <a
               href={resumeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-sans font-bold uppercase tracking-wider bg-[#ff5e1a] text-white hover:bg-[#e0480a] transition-all shadow-xs hover:scale-[1.02] active:scale-[0.98]"
+              download
+              className="inline-flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-lg text-xs font-sans font-bold bg-[#ff5e1a] text-white hover:bg-[#e0480a] transition-all shadow-xs hover:scale-[1.02] active:scale-[0.98]"
             >
-              <span>Download PDF Resume</span>
+              <span>Resume</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8 2v8m-3-3 3 3 3-3M3 11v2h10v-2" />
+              </svg>
             </a>
           </div>
         </div>
@@ -125,7 +130,7 @@ export default function PortfolioSummary() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-mono text-neutral-500 shrink-0">
+            <div className="flex items-center gap-2 text-xs text-neutral-500 shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
               <span>Available for Full-Time Roles</span>
             </div>
@@ -138,7 +143,7 @@ export default function PortfolioSummary() {
           </p>
 
           {/* Quick Contact & Fact Strip */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono text-neutral-600 dark:text-neutral-400 pt-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-600 dark:text-neutral-400 pt-1">
             <span>India (Working Globally)</span>
             <span>·</span>
             <a href={`mailto:${email}`} className="text-[#ff5e1a] hover:underline font-bold">
@@ -159,10 +164,10 @@ export default function PortfolioSummary() {
         <section className="flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
+              <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
                 01 / Flagship Shipped Works
               </h2>
-              <span className="text-[10px] font-mono opacity-50">· 3 Flagship Projects</span>
+              <span className="text-[10px] opacity-50">· 3 Flagship Projects</span>
             </div>
 
             {/* Quick Interactive Project Switcher (Allows Viewing All 3 in 1 Viewport) */}
@@ -175,7 +180,7 @@ export default function PortfolioSummary() {
                       setActiveProjectTab(proj.id);
                       setShowAllProjects(false);
                     }}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       !showAllProjects && activeProjectTab === proj.id
                         ? 'bg-[#ff5e1a] text-white shadow-xs'
                         : 'opacity-70 hover:opacity-100'
@@ -189,7 +194,7 @@ export default function PortfolioSummary() {
               {/* View All Toggle */}
               <button
                 onClick={() => setShowAllProjects(!showAllProjects)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors border cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors border cursor-pointer ${
                   showAllProjects 
                     ? 'bg-[#ff5e1a] text-white border-transparent' 
                     : 'border-black/10 dark:border-white/10 opacity-70 hover:opacity-100'
@@ -216,10 +221,10 @@ export default function PortfolioSummary() {
                   <div className="flex flex-col gap-2.5 w-full lg:w-[38%] xl:w-[36%] shrink-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-xl sm:text-2xl font-bold tracking-tight">{proj.title}</h3>
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider border ${proj.badgeColor}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${proj.badgeColor}`}>
                         {proj.badge}
                       </span>
-                      <span className="text-xs font-mono text-neutral-500">{proj.year}</span>
+                      <span className="text-xs text-neutral-500">{proj.year}</span>
                     </div>
 
                     <p className="text-xs sm:text-sm font-semibold text-neutral-600 dark:text-neutral-300">
@@ -232,7 +237,7 @@ export default function PortfolioSummary() {
 
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {proj.tags.map((tag, idx) => (
-                        <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-neutral-700 dark:text-neutral-300">
+                        <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-neutral-700 dark:text-neutral-300">
                           {projectTagBrands[tag] && <BrandMark brand={projectTagBrands[tag]} className="h-3 w-3" />}
                           {tag}
                         </span>
@@ -262,7 +267,7 @@ export default function PortfolioSummary() {
 
         {/* 2. CORE COMPETENCIES (COMPACT 4-COLUMN STRIP) */}
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
             02 / Core Competencies
           </h2>
 
@@ -276,14 +281,9 @@ export default function PortfolioSummary() {
                     : 'bg-white border-black/10 hover:border-black/20 shadow-xs'
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-mono font-bold text-[#ff5e1a]">
-                    {step.number}
-                  </span>
-                  <span className="text-[9px] font-mono uppercase tracking-wider text-neutral-500">
-                    {step.tagline}
-                  </span>
-                </div>
+                <span className="mb-2 block text-[10px] font-bold tabular-nums text-[#ff5e1a]">
+                  {step.number}
+                </span>
                 <h3 className="text-sm font-bold tracking-tight mb-1">
                   {step.title}
                 </h3>
@@ -297,7 +297,7 @@ export default function PortfolioSummary() {
 
         {/* 3. TECHNICAL TOOLKIT & SKILLS (COMPACT 3-COLUMN PANEL) */}
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
             03 / Technical Toolkit & Capabilities
           </h2>
 
@@ -305,7 +305,7 @@ export default function PortfolioSummary() {
             isDark ? 'bg-[#101115] border-white/10' : 'bg-white border-black/10 shadow-xs'
           }`}>
             <div>
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[#ff5e1a] mb-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#ff5e1a] mb-2.5">
                 Product & Systems Design
               </h3>
               <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
@@ -318,7 +318,7 @@ export default function PortfolioSummary() {
             </div>
 
             <div>
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[#ff5e1a] mb-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#ff5e1a] mb-2.5">
                 Frontend Engineering
               </h3>
               <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
@@ -331,7 +331,7 @@ export default function PortfolioSummary() {
             </div>
 
             <div>
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[#ff5e1a] mb-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#ff5e1a] mb-2.5">
                 Creative Tech & Tools
               </h3>
               <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
@@ -347,7 +347,7 @@ export default function PortfolioSummary() {
 
         {/* 4. VERIFIED CERTIFICATIONS & EDUCATION (COMPACT SIDE-BY-SIDE GRID) */}
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">
             04 / Credentials & Education
           </h2>
 
@@ -361,23 +361,16 @@ export default function PortfolioSummary() {
                 }`}
               >
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#ff5e1a]">
-                      {cert.badgeText}
-                    </span>
-                    <span className="text-[10px] font-mono text-neutral-500">
-                      {cert.date}
-                    </span>
-                  </div>
                   <h3 className="text-xs font-bold tracking-tight">
                     {cert.title}
                   </h3>
+                  <p className="text-[10px] text-neutral-500">{cert.date}</p>
                   <p className="text-[11px] text-neutral-600 dark:text-neutral-400 line-clamp-2">
                     {cert.summary}
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px] font-mono">
+                <div className="pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px]">
                   <span className="text-neutral-500 truncate mr-2">
                     {cert.issuer}
                   </span>
@@ -398,23 +391,16 @@ export default function PortfolioSummary() {
               isDark ? 'bg-[#101115] border-white/10' : 'bg-white border-black/10 shadow-xs'
             }`}>
               <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-emerald-500">
-                    Degree
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
-                    {designData.about.education.year}
-                  </span>
-                </div>
                 <h3 className="text-xs font-bold tracking-tight">
                   {designData.about.education.degree}
                 </h3>
+                <p className="text-[10px] text-neutral-500">{designData.about.education.year}</p>
                 <p className="text-[11px] text-neutral-600 dark:text-neutral-400">
                   {designData.about.education.college}
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+              <div className="pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px] text-neutral-500">
                 <span>Computer Science</span>
                 <span className="text-emerald-500 font-bold">In Progress</span>
               </div>
@@ -440,21 +426,21 @@ export default function PortfolioSummary() {
           <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
             <Link
               to="/#contact"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-mono font-bold uppercase tracking-wider bg-[#ff5e1a] text-white hover:bg-[#e0480a] transition-all shadow-xs hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-[#ff5e1a] text-white hover:bg-[#e0480a] transition-all shadow-xs hover:scale-[1.02] active:scale-[0.98]"
             >
               <span>Send Message</span>
             </Link>
 
             <a
               href={`mailto:${email}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-mono font-bold uppercase tracking-wider border border-black/15 dark:border-white/15 hover:border-[#ff5e1a] text-neutral-800 dark:text-neutral-200 hover:text-[#ff5e1a] transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border border-black/15 dark:border-white/15 hover:border-[#ff5e1a] text-neutral-800 dark:text-neutral-200 hover:text-[#ff5e1a] transition-all"
             >
               <span>Email Directly</span>
             </a>
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-mono font-bold uppercase tracking-wider border border-black/10 dark:border-white/10 opacity-75 hover:opacity-100 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border border-black/10 dark:border-white/10 opacity-75 hover:opacity-100 transition-opacity"
             >
               <span>Back to Studio</span>
             </Link>

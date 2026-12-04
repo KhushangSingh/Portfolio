@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { designData } from '../constants/data';
-import BrandMark from './BrandMark';
+import { designData, portfolioProjects } from '../constants/data';
 import { useTheme } from '../context/ThemeContext';
 import SelectedWorksShowcase from './SelectedWorksShowcase';
-import ProjectMockup from './ProjectMockup';
 import ProjectPreview from './ProjectPreview';
 import { playSoundEffect } from '../utils/soundEffects';
 import MoodBoardSection from './MoodBoardSection';
@@ -18,32 +16,6 @@ import LiquidPortraitReveal from './LiquidPortraitReveal';
 import { VinylPlayer } from './VinylPlayer';
 import ContactSection from './ContactSection';
 
-// --- ANIMATION VARIANTS ---
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1, delayChildren: 0.2 }
-  }
-};
-
-const itemVariants = {
-  hidden: { y: 35, opacity: 0, scale: 0.96, filter: 'blur(10px)' },
-  visible: { 
-    y: 0, 
-    opacity: 1, 
-    scale: 1, 
-    filter: 'blur(0px)',
-    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] } 
-  },
-  exit: { 
-    y: -25, 
-    opacity: 0, 
-    scale: 0.96, 
-    filter: 'blur(10px)', 
-    transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } 
-  }
-};
 
 const modalVariants = {
     hidden: { opacity: 0, scale: 0.95, y: 20 },
@@ -124,125 +96,6 @@ const CertModal = ({ cert, onClose }) => {
             </motion.div>
         </div>
     );
-};
-
-// --- PROJECT DETAIL MODAL ---
-const projectToolBrands = {
-  Figma: 'figma',
-  React: 'react',
-  'Tailwind CSS': 'tailwind',
-  'Framer Motion': 'motion',
-  'Next.js': 'nextjs',
-  Storybook: 'storybook',
-  Express: 'express',
-};
-
-const ProjectModal = ({ project, onClose }) => {
-  const { isDark } = useTheme();
-
-  useEffect(() => {
-    if (!project) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, [project]);
-
-  if (!project) return null;
-
-  const gallery = project.gallery?.length ? project.gallery : [project.image].filter(Boolean);
-  const tools = project.tools?.split(', ') ?? [];
-  const study = project.study;
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center">
-      <motion.div
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        onClick={onClose}
-        className="absolute inset-0 bg-black/80 backdrop-blur-xl"
-      />
-      <motion.div
-        role="dialog" aria-modal="true" aria-labelledby="project-detail-title"
-        onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}
-        variants={modalVariants} initial="hidden" animate="visible" exit="exit"
-        style={{ '--project-accent': project.accent, '--project-base': isDark ? '#0a0a0a' : '#fafafa' }}
-        className={'project-detail-scroll relative z-10 h-full w-full overflow-y-auto [background-color:color-mix(in_srgb,var(--project-accent,transparent)_6%,var(--project-base))] ' + (isDark ? 'text-white' : 'text-neutral-900')}
-        data-lenis-prevent
-      >
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-10 sm:py-12">
-          <header className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
-            <h2 id="project-detail-title" className="text-3xl font-bold tracking-tight sm:text-5xl">{project.title}</h2>
-            <button type="button" autoFocus onClick={onClose} className="min-h-10 rounded-md border border-current px-3 text-sm font-semibold hover:underline">Back</button>
-            {!study && project.role && <p className="col-span-full text-sm text-neutral-500 dark:text-neutral-400">{project.role}</p>}
-          </header>
-          {study && (
-            <section className="mb-8 grid gap-5" aria-labelledby="project-flow-title">
-              <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.55fr)]">
-                <p className="max-w-[58ch] leading-relaxed text-neutral-700 dark:text-neutral-300">{study.context}</p>
-                <dl className="grid gap-3 rounded-md bg-black/[.03] p-4 text-sm dark:bg-white/[.06]">
-                  <div><dt className="text-neutral-500 dark:text-neutral-400">My role</dt><dd className="font-semibold">{project.role}</dd></div>
-                  <div><dt className="text-neutral-500 dark:text-neutral-400">Timeline</dt><dd className="font-semibold">{project.timeline}</dd></div>
-                </dl>
-              </div>
-              <div>
-                <h3 id="project-flow-title" className="mb-2 text-lg font-bold">{study.flow}</h3>
-                <ol className="grid overflow-hidden rounded-md border border-black/10 bg-black/[.02] dark:border-white/10 dark:bg-white/[.04] sm:grid-cols-3">
-                  {study.steps.map(([label, detail]) => (
-                    <li key={label} className="border-t border-black/10 px-4 py-3 first:border-t-0 dark:border-white/10 sm:border-s sm:border-t-0 sm:first:border-s-0">
-                      <strong>{label}</strong>
-                      <p className="mt-1 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">{detail}</p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </section>
-          )}
-          {project.previewVideo && (
-            <ProjectPreview
-              src={project.image}
-              alt={`${project.title} website walkthrough`}
-              videoSrc={project.previewVideo}
-              className="mb-5 aspect-video w-full overflow-hidden rounded-lg border border-black/10 dark:border-white/10"
-              loading="eager"
-            />
-          )}
-          <div className="grid gap-5">
-            {gallery.map((asset, index) => {
-              const source = '/' + asset.replace(/^\/+/, '');
-              const isDocument = source.toLowerCase().endsWith('.pdf');
-              return (
-                <a key={asset} href={source} target="_blank" rel="noreferrer"
-                  className={isDocument ? 'w-fit rounded-md border border-current px-4 py-3 text-sm font-semibold hover:underline' : 'block overflow-hidden rounded-lg border border-black/10 dark:border-white/10'}
-                >
-                  {isDocument ? 'Read the research report (PDF)' : (
-                    <img src={source} alt={project.title + ' preview ' + (index + 1)} className="block aspect-[16/10] w-full object-contain" loading={index ? 'lazy' : 'eager'} />
-                  )}
-                </a>
-              );
-            })}
-          </div>
-          {study && (
-            <dl className="mt-7 grid gap-4 border-y border-black/10 py-5 text-sm dark:border-white/10 sm:grid-cols-3">
-              <div><dt className="font-bold">Design decision</dt><dd className="mt-1 leading-relaxed text-neutral-700 dark:text-neutral-300">{study.decision}</dd></div>
-              <div><dt className="font-bold">Recovery</dt><dd className="mt-1 leading-relaxed text-neutral-700 dark:text-neutral-300">{study.recovery}</dd></div>
-              <div><dt className="font-bold">What I’d test next</dt><dd className="mt-1 leading-relaxed text-neutral-700 dark:text-neutral-300">{study.nextTest}</dd></div>
-            </dl>
-          )}
-          {(tools.length > 0 || project.live || project.github) && (
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-              {tools.map((tool) => (
-                <span key={tool} className="inline-flex items-center gap-1.5">
-                  {projectToolBrands[tool] && <BrandMark brand={projectToolBrands[tool]} className="h-5 w-5 rounded-sm bg-neutral-100 p-0.5" />}
-                  {tool}
-                </span>
-              ))}
-              {project.live && <a href={project.live} className="font-semibold underline underline-offset-4 [text-decoration-color:var(--project-accent,currentColor)]" target="_blank" rel="noreferrer">Open {project.title}</a>}
-              {project.github && <a href={project.github} className="font-semibold underline underline-offset-4 [text-decoration-color:var(--project-accent,currentColor)]" target="_blank" rel="noreferrer">View on GitHub</a>}
-            </div>
-          )}
-        </div>
-      </motion.div>
-    </div>
-  );
 };
 
 // --- VERTICAL PROCESS STEPPER ---
@@ -405,20 +258,14 @@ const HeroSection = () => {
             <div className="absolute top-24 min-[520px]:top-6 sm:top-8 right-6 md:right-12 z-20 flex items-center gap-2">
                 <Link
                     to="/summary"
-                    data-cursor="SUMMARY"
-                    data-minute-detail="quick"
                     className={`group relative inline-flex items-center gap-2.5 px-3.5 py-2 sm:px-4.5 sm:py-2.5 rounded-2xl border text-xs sm:text-sm font-sans font-bold tracking-tight transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] cursor-pointer shadow-md select-none overflow-hidden ${
                         isDark
                             ? 'bg-[#0e0f14]/85 hover:bg-[#151722] border-white/15 hover:border-[#ff5e1a] text-white shadow-black/40'
                             : 'bg-white/90 hover:bg-white border-black/15 hover:border-[#ff5e1a] text-neutral-900 shadow-black/8'
                     } backdrop-blur-xl`}
-                    title="Quick executive summary for visitors short on time"
                 >
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-sans font-black bg-[#ff5e1a] text-white uppercase tracking-wider shrink-0 shadow-xs">
-                        Quick
-                    </span>
                     <span className="font-sans font-extrabold tracking-tight">
-                        Short on Time?
+                        Summary
                     </span>
                     <span className="text-[#ff5e1a] text-xs font-bold transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">
                         →
@@ -518,7 +365,7 @@ const ProcessSection = () => {
                 isDark ? 'bg-[#080808] border-white/5' : 'bg-[#F2F2ED] border-black/5'
             }`}
         >
-            <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <div className="relative max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
                 
                 {/* Left Col: Section Heading & Philosophy (Flows naturally together with right column) */}
                 <div className="lg:col-span-5 pl-4 sm:pl-8 md:pl-14 lg:pl-20">
@@ -570,6 +417,8 @@ const ProcessSection = () => {
                     </div>
                 </div>
 
+                <div data-minute-process-space aria-hidden="true" />
+
                 {/* Right Col: The Interactive Vertical Progress Stepper (Starts ONLY when >= 50% visible) */}
                 <motion.div 
                     initial={{ opacity: 0, x: 35, filter: 'blur(10px)' }}
@@ -596,7 +445,7 @@ const InfoSection = ({ onCertClick }) => {
                 
 
 
-                {/* 2. ARSENAL & CREDENTIALS: THE COLLECTOR'S GYM BADGE CASE & PINNED CREDENTIAL STATION */}
+                {/* 2. TOOLS & BADGES */}
                 <div id="credentials-and-stack" className="space-y-6 sm:space-y-8 scroll-mt-24 sm:scroll-mt-28">
                     <motion.div 
                         initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
@@ -609,7 +458,7 @@ const InfoSection = ({ onCertClick }) => {
                             <h3 className={`text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[0.95] ${
                               isDark ? 'text-white' : 'text-neutral-900'
                             }`}>
-                                Arsenal & Credentials
+                                Tools & Badges
                             </h3>
                         </div>
                     </motion.div>
@@ -781,9 +630,8 @@ const Footer = () => {
                                                 ? 'border-white/15 bg-white/5 text-neutral-200 hover:border-[#ff5e1a] hover:text-[#ff5e1a]' 
                                                 : 'border-black/15 bg-black/5 text-neutral-800 hover:border-[#ff5e1a] hover:text-[#ff5e1a]'
                                         }`}
-                                        title="Quick executive summary for visitors short on time"
                                     >
-                                        <span>Short on Time?</span>
+                                        <span>Summary</span>
                                     </Link>
 
                                     <a
@@ -892,27 +740,24 @@ const Footer = () => {
 const Designer = () => {
   const { isDark } = useTheme();
   const navigate = useNavigate();
-  const { hash } = useLocation();
-  const [activeSection, setActiveSection] = useState(designData.sections?.[0] || null);
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [selectedProject, setSelectedProject] = useState(null);
+  const { hash, state } = useLocation();
   const [selectedCert, setSelectedCert] = useState(null);
-  const [showSecondaryCatalog, setShowSecondaryCatalog] = useState(false);
+  const [showSecondaryCatalog, setShowSecondaryCatalog] = useState(Boolean(state?.archiveSection));
 
   const openProject = (project) => {
     playSoundEffect('open');
-    if (project.caseStudy) navigate(project.caseStudy);
-    else setSelectedProject(project);
+    navigate(project.caseStudy);
   };
 
   useLayoutEffect(() => {
-    if (hash !== '#project-showcase') return;
-    const showcase = document.getElementById('project-showcase');
-    if (!showcase) return;
+    if (state?.fromTour) return;
+    if (hash !== '#project-showcase' && hash !== '#projects') return;
+    const destination = document.getElementById(hash.slice(1));
+    if (!destination) return;
 
-    if (window.__lenis) window.__lenis.scrollTo(showcase, { immediate: true, force: true });
-    else showcase.scrollIntoView();
-  }, [hash]);
+    if (window.__lenis) window.__lenis.scrollTo(destination, { immediate: true, force: true });
+    else destination.scrollIntoView();
+  }, [hash, state?.fromTour]);
   
   useEffect(() => {
     const metaThemeColor = document.querySelector("meta[name='theme-color']");
@@ -920,11 +765,6 @@ const Designer = () => {
       metaThemeColor.setAttribute("content", isDark ? "#050505" : "#F8F8F5");
     }
   }, [isDark]);
-
-  // Safe Filter Logic (matches subCat or tags)
-  const filteredProjects = activeSection?.projects?.filter(project => 
-    activeFilter === "All" ? true : (project.subCat === activeFilter || project.tags?.includes(activeFilter))
-  ) || [];
 
   return (
     <div className={`min-h-screen w-full font-sans relative selection:bg-[#ff4d00] selection:text-white cursor-crosshair overflow-x-clip transition-colors duration-500 ${
@@ -941,10 +781,10 @@ const Designer = () => {
       <ProcessSection />
       
       {/* MAIN SELECTED WORKS SHOWCASE SECTION */}
-      <SelectedWorksShowcase onProjectClick={openProject} previewsEnabled={!selectedProject} />
+      <SelectedWorksShowcase onProjectClick={openProject} />
 
       {/* PROJECTS SECTION: Default design with button to view secondary layout */}
-      <div className="relative z-10 pt-16 md:pt-24 pb-24" id="projects">
+      <div className="relative z-10 scroll-mt-24 pt-16 md:pt-24 pb-24" id="projects">
         
         {!showSecondaryCatalog ? (
           /* ==============================================================
@@ -965,15 +805,11 @@ const Designer = () => {
               />
 
               <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-                <span className="text-[11px] font-mono uppercase tracking-[0.22em] font-bold text-[#ff5e1a] mb-3 px-3 py-1 rounded-md bg-[#ff5e1a]/10 border border-[#ff5e1a]/20">
-                  Project Archive
-                </span>
-
-                <h3 className={`text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4 ${
+                <h2 className={`text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4 ${
                   isDark ? 'text-white' : 'text-neutral-900'
                 }`}>
                   Explore All Projects
-                </h3>
+                </h2>
 
                 <p className={`text-sm sm:text-base leading-relaxed mb-8 max-w-lg ${
                   isDark ? 'text-neutral-400' : 'text-neutral-600'
@@ -992,160 +828,49 @@ const Designer = () => {
             </div>
           </div>
         ) : (
-          /* ==============================================================
-             SECONDARY DESIGN & LAYOUT
-             (Current layout: Sticky Tabs, Sticky Filter Bar & Project Cards)
-             ============================================================== */
-          <div>
-            {/* Top Bar with button to collapse secondary view */}
-            <div className="max-w-[1400px] mx-auto px-6 md:px-12 mb-8 flex justify-between items-center">
-              <span className="text-xs font-mono uppercase tracking-wider text-neutral-400">
-                All Projects / Archive Catalog
-              </span>
+          <div className="max-w-[1400px] mx-auto px-6 md:px-12">
+            <div className="mb-8 flex items-center justify-between gap-4">
+              <h2 className="text-3xl font-bold tracking-tight">Project archive</h2>
               <button
                 onClick={() => { playSoundEffect('close'); setShowSecondaryCatalog(false); }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider border border-black/10 dark:border-white/10 hover:border-[#ff5e1a] text-neutral-600 dark:text-neutral-300 hover:text-[#ff5e1a] transition-colors cursor-pointer"
+                className="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-black/10 dark:border-white/10 hover:border-[#ff5e1a] hover:text-[#ff5e1a] transition-colors cursor-pointer"
               >
-                <span>Collapse</span>
+                Collapse
               </button>
             </div>
 
-            {/* 4. GROUNDED EDITORIAL ARCHIVE HEADER & FILTERS */}
-            <div className="max-w-[1400px] mx-auto px-6 md:px-12 mb-12">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-black/10 dark:border-white/10">
-                {/* Discipline Navigation */}
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                  {designData?.sections?.map((section) => {
-                    const isActive = activeSection?.id === section.id;
-                    return (
-                      <button
-                        key={section.id}
-                        onClick={() => {
-                          setActiveSection(section);
-                          setActiveFilter("All");
-                        }}
-                        className={`px-4 py-2 rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
-                          isActive
-                            ? 'bg-[#ff5e1a] text-white shadow-sm'
-                            : isDark
-                              ? 'bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10'
-                              : 'bg-black/5 hover:bg-black/10 text-neutral-700 border border-black/10'
-                        }`}
-                      >
-                        <span>{section.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Sub-category Filter Bar */}
-                {activeSection?.filters?.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 mr-1">
-                      Filter:
-                    </span>
-                    {activeSection.filters.map((filter) => {
-                      const isFilterActive = activeFilter === filter;
-                      return (
-                        <button
-                          key={filter}
-                          onClick={() => setActiveFilter(filter)}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
-                            isFilterActive
-                              ? isDark
-                                ? 'bg-white/15 text-white border border-white/20'
-                                : 'bg-black/10 text-black border border-black/15'
-                              : isDark
-                                ? 'text-neutral-400 hover:text-white'
-                                : 'text-neutral-500 hover:text-black'
-                          }`}
-                        >
-                          {filter}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+            <div className="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
+              {portfolioProjects.map((project) => (
+                <article key={project.id}>
+                  <Link
+                    className="group grid items-center gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] lg:gap-10"
+                    data-cursor="VIEW"
+                    to={project.caseStudy}
+                    state={{ archiveSection: project.sectionId }}
+                    onClick={() => playSoundEffect('open')}
+                  >
+                    <div className="flex flex-col items-start gap-2">
+                      <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">{project.title}</h3>
+                      <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">{project.subCat}</p>
+                      <p className="mt-1 text-base text-neutral-700 dark:text-neutral-300">{project.desc}</p>
+                      <span className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-black/10 px-3 text-xs font-semibold transition-colors group-hover:border-[#ff4d00] group-hover:bg-[#ff4d00] group-hover:text-white dark:border-white/10">
+                        Read case study
+                      </span>
+                    </div>
+                    <ProjectPreview
+                      src={project.image}
+                      alt={`${project.title} project preview`}
+                      videoSrc={project.previewVideo}
+                      className="aspect-video w-full max-h-[32rem]"
+                      autoPlay
+                      frameless
+                    />
+                  </Link>
+                </article>
+              ))}
             </div>
-
-          {/* 6. DYNAMIC CONTENT AREA */}
-          <div className="max-w-[1400px] mx-auto px-6 md:px-12">
-            <motion.div 
-                layout
-                variants={containerVariants}
-                initial="visible"
-                animate="visible"
-                className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16"
-            >
-                <AnimatePresence mode='popLayout'>
-                    {filteredProjects.map((project, index) => (
-                        <motion.div
-                            layout
-                            variants={itemVariants}
-                            initial="hidden"
-                            animate="visible"
-                            exit="exit"
-                            key={project.id}
-                            data-cursor="VIEW"
-                            className={`group relative cursor-pointer ${index % 2 === 1 ? 'lg:translate-y-16' : ''}`}
-                            onClick={() => openProject(project)}
-                        >
-                            <div className={`flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-sm border transition-all duration-500 ${
-                              isDark ? 'bg-[#111] border-white/10' : 'bg-white border-black/10 shadow-sm'
-                            }`}>
-                                {project.image && (
-                                    <ProjectMockup
-                                        src={project.image}
-                                        alt={`${project.title} project preview`}
-                                        videoSrc={project.previewVideo}
-                                        active={!selectedProject}
-                                        className="w-[min(62%,24rem)] motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
-                                    />
-                                )}
-                            </div>
-
-                            {/* 2. TYPOGRAPHY & BUTTON BELOW */}
-                            <div className="mt-6 flex justify-between items-end pl-2">
-                                <div className="flex flex-col gap-1">
-                                    {project.title && (
-                                        <h3 className={`text-3xl font-bold transition-colors duration-300 ${
-                                          isDark ? 'text-white' : 'text-neutral-900'
-                                        }`}>
-                                            {project.title}
-                                        </h3>
-                                    )}
-                                    {project.subCat && (
-                                        <p className={`text-xs font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{project.subCat}</p>
-                                    )}
-                                    {project.desc && (
-                                        <p className={`text-md transition-colors duration-300 max-w-xl ${
-                                          isDark ? 'text-gray-400' : 'text-gray-600'
-                                        }`}>
-                                            {project.desc}
-                                        </p>
-                                    )}
-                                </div>
-                                <div className={`min-h-10 shrink-0 px-3 rounded-lg border flex items-center justify-center bg-transparent group-hover:bg-[#ff4d00] group-hover:border-[#ff4d00] transition-all duration-300 ${
-                                  isDark ? 'border-white/10' : 'border-black/10'
-                                }`}>
-                                    <span className="text-xs font-semibold group-hover:text-white">View project</span>
-                                </div>
-                            </div>
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-            </motion.div>
-
-            {/* Empty State */}
-            {filteredProjects.length === 0 && (
-                <div className="w-full py-40 flex flex-col items-center justify-center text-gray-400">
-                    <p className="uppercase tracking-[0.5em] text-xs font-bold opacity-40">Work in progress</p>
-                </div>
-            )}
           </div>
-        </div>
-      )}
+        )}
       </div>
 
       {/* NEW INFO SECTIONS (Non-Sticky Area) */}
@@ -1162,9 +887,6 @@ const Designer = () => {
 
       {/* GLOBAL MODALS */}
       <AnimatePresence>
-        {selectedProject && (
-            <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-        )}
         {selectedCert && (
             <CertModal cert={selectedCert} onClose={() => setSelectedCert(null)} />
         )}

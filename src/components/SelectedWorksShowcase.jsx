@@ -1,10 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
-import { designData } from '../constants/data';
+import { portfolioProjects } from '../constants/data';
 import ProjectMockup from './ProjectMockup';
-
-const portfolioProjects = designData.sections.flatMap(({ projects }) => projects);
 
 // Featured live projects.
 const TOP_PROJECTS = [
@@ -95,7 +93,7 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
     };
   }, []);
 
-  // Helper to open case study modal
+  // Open the case study for the featured project.
   const handleOpenCaseStudy = (rawId) => {
     if (!onProjectClick) return;
     const matched = portfolioProjects.find(({ id }) => id === rawId);
@@ -266,7 +264,7 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                   />
                 </div>
 
-                {/* CARD 2: SQUADSYNC (Moves in from below - same dimensions & alignment) */}
+                {/* CARD 2: CLANFORGE (Moves in from below - same dimensions & alignment) */}
                 <div
                   className="absolute inset-x-3 sm:inset-x-6 md:inset-x-8 will-change-transform"
                   style={{

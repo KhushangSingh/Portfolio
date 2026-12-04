@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="clock-orange" x2=".8" y2="1">
+      <stop stop-color="#ff944f" />
+      <stop offset=".58" stop-color="#ff681f" />
+      <stop offset="1" stop-color="#f35215" />
+    </linearGradient>
+    <g id="clock-dial">
+      <circle cx="52" cy="41" r="31" fill="#b34219" stroke="#2c160f" stroke-width="2" />
+      <circle cx="49" cy="39" r="30" fill="url(#clock-orange)" stroke="#2c160f" stroke-width="2" />
+      <path d="M49 14v6m0 38v6M24 39h5m40 0h5M31 21l2 2m32 32 2 2m0-36-2 2M33 55l-2 2" fill="none" stroke="#2c160f" stroke-width="2.4" stroke-linecap="round" />
+      <circle cx="49" cy="41.5" r="1.9" fill="#2c160f" />
+      <ellipse cx="34" cy="46" rx="2.5" ry="1.4" fill="#d04431" />
+      <ellipse cx="64" cy="46" rx="2.5" ry="1.4" fill="#d04431" />
+    </g>
+    <g id="clock-eye-left">
+      <ellipse cx="39.5" cy="35" rx="6.2" ry="10.4" fill="#fff3d4" stroke="#2c160f" stroke-width="1.4" transform="rotate(-7 39.5 35)" />
+      <ellipse cx="40.3" cy="36" rx="3.1" ry="5.6" fill="#2c160f" />
+    </g>
+    <g id="clock-eye-right">
+      <ellipse cx="59" cy="36" rx="6.2" ry="9.2" fill="#fff3d4" stroke="#2c160f" stroke-width="1.4" transform="rotate(5 59 36)" />
+      <ellipse cx="59.8" cy="37" rx="3.1" ry="5.6" fill="#2c160f" />
+    </g>
+    <path id="clock-brow-left" d="m36.5 22 5.5-1" fill="none" stroke="#2c160f" stroke-width="1.8" stroke-linecap="round" />
+    <path id="clock-brow-right" d="m57 22 5 1" fill="none" stroke="#2c160f" stroke-width="1.8" stroke-linecap="round" />
+    <g id="clock-features">
+      <use href="#clock-dial" />
+      <use href="#clock-eye-left" />
+      <use href="#clock-eye-right" />
+      <use href="#clock-brow-left" />
+      <use href="#clock-brow-right" />
+    </g>
+    <g id="clock-smile">
+      <path d="M41.5 48q8 4 15-1c-2 9-12 9-15 1Z" fill="#2c160f" />
+      <path d="M44 50q6 1.5 10-.6-2 4-10 .6Z" fill="#fff3d4" />
+    </g>
+    <g id="clock-body">
+      <use href="#clock-legs" />
+      <use href="#clock-arm-left" />
+      <use href="#clock-arm-right" />
+      <use href="#clock-features" />
+    </g>
+    <g id="clock-legs" stroke="#2c160f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M42 68q-3 13-6 24m22-24q0 12 5 24" fill="none" />
+      <path d="M38 90q-13-1-14 8h16v-7m21-1q13-1 14 8H59v-7" fill="#ff681f" />
+    </g>
+    <g id="clock-arm-left" stroke="#2c160f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 47Q10 58 14 64" fill="none" />
+      <path d="M11 59q5-4 9 3l-1 6q-6 4-9-1Z" fill="#fff3d4" />
+    </g>
+    <g id="clock-arm-right" stroke="#2c160f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M76 47q14 11 10 17" fill="none" />
+      <path d="M89 59q-5-4-9 3l1 6q6 4 9-1Z" fill="#fff3d4" />
+    </g>
+  </defs>
+  <symbol id="clock-face" viewBox="15 4 72 72">
+    <use href="#clock-features" />
+    <use href="#clock-smile" />
+  </symbol>
+  <symbol id="clock-full" viewBox="0 0 100 106">
+    <use href="#clock-body" />
+    <use href="#clock-smile" />
+  </symbol>
+</svg>

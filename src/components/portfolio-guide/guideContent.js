@@ -8,40 +8,41 @@ export const destinations = {
   archive: { label: 'Project archive', href: '/#projects' },
   process: { label: 'Design process', href: '/#process' },
   about: { label: 'About Khushang', href: '/#about' },
-  tools: { label: 'Tools and credentials', href: '/#credentials-and-stack' },
+  beyond: { label: 'Beyond Designing', href: '/#moodboard-section' },
+  tools: { label: 'Tools & Badges', href: '/#credentials-and-stack' },
   studio: { label: 'Explore the studio', href: '/#studio' },
   contact: { label: 'Contact Khushang', href: '/#contact' },
   summary: { label: 'Portfolio summary', href: '/summary' },
-  resume: { label: 'Design résumé (PDF)', href: designData.about.resumeUrl, external: true },
-  devResume: { label: 'Developer résumé (PDF)', href: '/images/devResume.pdf', external: true },
+  resume: { label: 'Resume (PDF)', href: designData.about.resumeUrl, external: true },
 };
 
 export const tourStops = [
-  { destination: destinations.hero, title: 'Meet Khushang', text: 'Meet the product designer and UX engineer behind the portfolio. He designs interfaces and brings them to life in code.' },
-  { destination: destinations.process, title: 'Design process', text: 'See how he goes from research to design systems and production code.' },
-  { destination: destinations.work, progress: 0.12, title: 'OtakuCircle', text: 'An anime community where people can discover shows, share reviews and track what they watch with friends.' },
-  { destination: destinations.work, progress: 0.46, title: 'ClanForge', text: 'A place to find teammates for activities such as hackathons and sports. Hosts can create a team and review join requests.' },
-  { destination: destinations.work, progress: 0.79, title: 'Ledgerly', text: 'A searchable library where designers and developers can discover tools and save them to their own collections.' },
-  { destination: destinations.archive, title: 'Project archive', text: 'Browse more product design, design engineering and research projects by category.' },
-  { destination: destinations.tools, title: 'Tools and credentials', text: 'Find the tools and skills he uses to design and build products.' },
-  { destination: destinations.about, title: 'Beyond the work', text: 'Get to know his interests and the things that influence his work.' },
-  { destination: destinations.studio, title: 'The studio', text: 'Follow the white pins to visit the bookshelf, sketch wall and thinking nook.' },
-  { destination: destinations.contact, title: 'Get in touch', text: 'Have a role, project or question in mind? Send him a message here.' },
-];
+  { destination: destinations.hero, title: 'Meet Khushang', id: 'tourHero' },
+  { destination: destinations.process, title: 'Design process', id: 'process' },
+  { destination: destinations.work, progress: 0.12, title: 'OtakuCircle', id: 'otaku' },
+  { destination: destinations.work, progress: 0.46, title: 'ClanForge', id: 'tourClanForge' },
+  { destination: destinations.work, progress: 0.79, title: 'Ledgerly', id: 'tourLedgerly' },
+  { destination: destinations.archive, title: 'Project archive', id: 'projects' },
+  { destination: destinations.tools, title: destinations.tools.label, id: 'credentials' },
+  { destination: destinations.about, title: 'About Me', id: 'about' },
+  { destination: destinations.beyond, title: 'Beyond Designing', id: 'moodboard' },
+  { destination: destinations.studio, title: 'The studio', id: 'studio' },
+  { destination: destinations.contact, title: 'Get in touch', id: 'contact' },
+].map((stop) => ({ ...stop, text: lines[stop.id], kind: 'section' }));
 
 export const welcome = {
   text: 'Hi! Ask me about the work here or take a quick tour.',
 };
 
 const questions = [
-  { match: /\b(resume|cv|download)\b/i, text: 'He has a design résumé and a developer résumé. Pick the one that fits the role you have in mind.', actions: [destinations.resume, destinations.devResume] },
+  { match: /\b(resume|cv|download)\b/i, text: 'Here’s his design résumé.', actions: [destinations.resume] },
   { match: /\b(contact|email|reach|hire|message|collaborat\w*|linkedin|opportunit\w*)\b/i, text: 'Use the contact section to tell him what you’re working on. There’s a form and links to his profiles.', actions: [destinations.contact] },
   { match: /\b(process|how (?:do|does|did) .*design|ux research|workflow|method\w*)\b/i, text: 'He starts by finding where people get stuck. He maps the flow, designs the experience and builds the interface in React.', actions: [destinations.process] },
   { match: /\b(stack|tools|skills|tech(?:nologies)?|figma|react|certificat\w*|certifications|credentials)\b/i, text: 'He uses Figma for product design and React for frontend development. His tools and credentials are listed in the portfolio.', actions: [destinations.tools] },
   { match: /\b(about khushang|education|student|college|degree|background|experience)\b|who (?:is|are)/i, text: 'Khushang Singh works across product design and UX engineering. He studies Computer Science and Engineering at Vellore Institute of Technology.', actions: [destinations.about, destinations.summary] },
   { match: /\b(studio|desk|bookshelf|vinyl|music)\b/i, text: 'The studio is the interactive part of the portfolio. Explore the desk to find his books and music.', actions: [destinations.studio] },
   { match: /\b(archive|all projects)\b/i, text: 'The project archive includes more product design, design engineering and research work.', actions: [destinations.archive] },
-  { match: /\b(projects?|work|portfolio|case stud(?:y|ies)|built)\b/i, text: 'Start with OtakuCircle for a product design and development case study. Browse the selected work to see what else he’s built.', actions: [destinations.work, { label: 'OtakuCircle case study', href: OTAKU_CIRCLE_CASE_STUDY }] },
+  { match: /\b(projects?|works?|portfolio|case stud(?:y|ies)|built)\b/i, text: 'Start with OtakuCircle for a product design and development case study. Browse the selected work to see what else he’s built.', actions: [destinations.work, { label: 'OtakuCircle case study', href: OTAKU_CIRCLE_CASE_STUDY }] },
 ];
 
 const projects = designData.sections.flatMap((section) => section.projects);
@@ -93,7 +94,7 @@ export function answerQuestion(question, previousProject) {
   if (topic) return { text: topic.text, actions: topic.actions, pose: 'point' };
 
   return {
-    text: 'Try asking about a project by name, the design process, either résumé or how to contact him.',
+    text: 'Ask me about a project by name, his design résumé or how to get in touch.',
     actions: [destinations.work, destinations.contact],
     pose: 'think',
   };

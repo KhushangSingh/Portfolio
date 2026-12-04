@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { pronunciationForSpeech } from './mascotIdentity';
-import { clockVisemeAt, restViseme } from './clockVisemes';
+import { approximateSpeechViseme, clockVisemeAt, restViseme } from './clockVisemes';
+import { mascotVoiceVolume, setNarrationAudible } from '../../utils/portfolioAudioMix';
 import clockVisemeTimings from './clockVisemeTimings.json';
 
 const voices = [
@@ -27,8 +28,8 @@ function enabledAtStart() {
 }
 
 function playClip(player, clip, onStart, onEnd, onError) {
-  player.volume = 0.56;
-  player.onplay = onStart;
+  player.volume = mascotVoiceVolume;
+  player.onplaying = onStart;
   player.onended = onEnd;
   player.onerror = onError;
   player.src = '/audio/minute/' + clip + '.mp3';
@@ -41,6 +42,7 @@ export function useMinuteVoice() {
   const audio = useRef(null);
   const utterance = useRef(null);
   const activeCues = useRef(null);
+  const deviceSpeechStarted = useRef(null);
   const sequence = useRef(0);
 
   const stop = useCallback(() => {
@@ -48,9 +50,10 @@ export function useMinuteVoice() {
       || (utterance.current && window.speechSynthesis.speaking));
     sequence.current += 1;
     activeCues.current = null;
+    deviceSpeechStarted.current = null;
     if (audio.current) {
       audio.current.pause();
-      audio.current.onplay = null;
+      audio.current.onplaying = null;
       audio.current.onended = null;
       audio.current.onerror = null;
     }
@@ -59,6 +62,7 @@ export function useMinuteVoice() {
       window.speechSynthesis.cancel();
     }
     setPlaying(null);
+    setNarrationAudible(false);
     return wasSpeaking;
   }, []);
 
@@ -89,8 +93,10 @@ export function useMinuteVoice() {
     const finish = () => {
       if (request !== sequence.current) return;
       activeCues.current = null;
+      deviceSpeechStarted.current = null;
       utterance.current = null;
       setPlaying(null);
+      setNarrationAudible(false);
     };
 
     function speakWithDevice(spokenText) {
@@ -103,9 +109,12 @@ export function useMinuteVoice() {
       speech.lang = chosen.lang;
       speech.rate = 0.93;
       speech.pitch = 1.08;
-      speech.volume = 0.62;
+      speech.volume = mascotVoiceVolume;
       speech.onstart = () => {
-        if (request === sequence.current) setPlaying(id);
+        if (request !== sequence.current) return;
+        deviceSpeechStarted.current = performance.now();
+        setPlaying(id);
+        setNarrationAudible(true);
       };
       speech.onend = finish;
       speech.onerror = finish;
@@ -120,7 +129,9 @@ export function useMinuteVoice() {
     const player = audio.current || new Audio();
     audio.current = player;
     const start = () => {
-      if (request === sequence.current) setPlaying(id);
+      if (request !== sequence.current) return;
+      setPlaying(id);
+      setNarrationAudible(!player.muted && player.volume > 0);
     };
 
     function play(key, next, fallbackText) {
@@ -147,10 +158,16 @@ export function useMinuteVoice() {
 
   const readViseme = useCallback(() => {
     const cues = activeCues.current;
-    if (!cues) return null;
     const player = audio.current;
-    if (!player || player.paused || player.ended || player.readyState < 2) return restViseme;
-    return clockVisemeAt(cues, player.currentTime);
+    if (cues && player && !player.paused && !player.ended && !player.muted && player.volume > 0) {
+      return player.readyState < 3 || player.currentTime === 0 ? restViseme : clockVisemeAt(cues, player.currentTime);
+    }
+
+    if (deviceSpeechStarted.current !== null && window.speechSynthesis.speaking) {
+      return window.speechSynthesis.paused ? restViseme
+        : approximateSpeechViseme((performance.now() - deviceSpeechStarted.current) / 1000);
+    }
+    return null;
   }, []);
 
   return { enabled, setVoiceEnabled, playing, speak, stop, readViseme };

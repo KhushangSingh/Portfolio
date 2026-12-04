@@ -78,7 +78,6 @@ export const designData = {
     {
       id: "product-design",
       label: "Product Design",
-      filters: ["All", "Web Applications", "Mobile Apps", "SaaS"],
       projects: [
         {
           id: 1,
@@ -99,22 +98,9 @@ export const designData = {
           gallery: ["/images/otakucircle/landing.webp"]
         },
         {
-          id: 2,
-          title: "SquadSync",
-          accent: "#ec4899",
-          subCat: "Web Applications",
-          role: "Product Designer & Full Stack Dev",
-          image: "/images/squadsync_cover.jpg",
-          desc: "Collaboration platform connecting students based on competency with a 'Request & Approval' workflow.",
-          longDesc: "Engineered user onboarding and merit-based team formation flows. Replaced chaotic social groups with structured skill-matching logic and applicant review dashboards.",
-          tools: "Figma, React, Tailwind CSS",
-          timeline: "2 Weeks",
-          tags: ["Web Applications", "SaaS", "Product Design"],
-          gallery: ["/images/squadsync_cover.jpg"]
-        },
-        {
           id: 3,
           title: "Ledgerly",
+          caseStudy: "/work/ledgerly",
           accent: "#0055ff",
           subCat: "Web Applications",
           role: "Product Designer & Full Stack Dev",
@@ -125,7 +111,7 @@ export const designData = {
           github: "https://github.com/KhushangSingh/Ledgerly",
           live: "https://ledgerly-ks.vercel.app/",
           previewVideo: LEDGERLY_PREVIEW_VIDEO,
-          image: "/images/ledgerly_cover.jpg",
+          image: "/images/case-studies/ledgerly/landing.webp",
           study: {
             context: "Useful links were scattered across bookmarks and messages. Ledgerly gives developers and designers a personal place to save resources and find them again.",
             flow: "Save a resource and find it again",
@@ -140,17 +126,16 @@ export const designData = {
           },
           tags: ["Web Applications", "SaaS", "Product Design"],
           gallery: [
-            "images/LedgerlyProject/Ledgerly-LandingPage.png",
-            "images/LedgerlyProject/Ledgerly-LinkHub-GridView.png",
-            "images/LedgerlyProject/Ledgerly-Categories-GirdView.png",
-            "images/LedgerlyProject/Ledgerly-Community.png",
-            "images/LedgerlyProject/Ledgerly-Tools.png",
-            "images/LedgerlyProject/Ledgerly-Vault.png",
+            "/images/case-studies/ledgerly/landing.webp",
+            "/images/case-studies/ledgerly/link-hub.webp",
+            "/images/case-studies/ledgerly/categories.webp",
+            "/images/case-studies/ledgerly/vault.webp",
           ]
         },
         {
           id: 4,
           title: "ClanForge",
+          caseStudy: "/work/clanforge",
           accent: "#ff6f00",
           subCat: "SaaS",
           role: "Product Designer & Frontend Engineer",
@@ -181,44 +166,47 @@ export const designData = {
     {
       id: "design-engineering",
       label: "Design Engineering",
-      filters: ["All", "Design Systems", "Component Libraries", "Frontend Development"],
       projects: [
         {
           id: 101,
           title: "Glasio UI",
+          caseStudy: "/work/glasio-ui",
+          accent: "#7778ff",
           subCat: "Design Systems",
           role: "Design Systems Engineer",
-          image: "/images/UnderDevelopment.png",
+          image: "/images/glasio_cover.jpg",
           desc: "A dark-mode glassmorphic design system and React component library built with accessibility-first tokens and fluid micro-interactions.",
           longDesc: "Glasio UI bridges Figma design tokens with production code. Features a 60-30-10 dark canvas hierarchy, 8pt spatial grid, WCAG 2.1 AA compliant contrast ratios, accessible form controls and hardware-accelerated Framer Motion interactions.",
           tools: "Figma, React, Tailwind CSS, Storybook, Framer Motion",
           timeline: "4 Weeks",
           tags: ["Design Systems", "Component Libraries", "Design Engineering"],
-          gallery: ["/images/UnderDevelopment.png"]
+          gallery: ["/images/glasio_cover.jpg"]
         },
         {
           id: 102,
           title: "OtakuCircle Design System (OS-DS)",
+          caseStudy: "/work/otakucircle-design-system",
           accent: "#e11d48",
           subCat: "Component Libraries",
           role: "Design Engineer",
-          image: "/images/UnderDevelopment.png",
+          image: "/images/otakucircle/friend-recommendations.webp",
           desc: "Production-grade design system specification and component suite powering the OtakuCircle social platform.",
           longDesc: "Centralized token architecture connecting Tailwind CSS with custom React molecules: optimistic WatchStatusDropdown, snap carousel AnimeSection and real-time NotificationProvider toasts.",
           tools: "Figma, React, Tailwind CSS, Lucide Icons",
           timeline: "Production Standard",
           tags: ["Component Libraries", "Design Systems", "Design Engineering"],
           gallery: [
-            "/images/UnderDevelopment.png"
+            "/images/otakucircle/friend-recommendations.webp"
           ]
         },
         {
           id: 103,
           title: "Ledgerly UI Architecture",
+          caseStudy: "/work/ledgerly-ui-architecture",
           accent: "#0055ff",
           subCat: "Frontend Development",
           role: "Frontend & UX Engineer",
-          image: "images/LedgerlyProject/Ledgerly-LandingPage.png",
+          image: "/images/case-studies/ledgerly/landing.webp",
           desc: "High-performance frontend architecture featuring optimistic state caching, responsive glass grid views and quick-save APIs.",
           longDesc: "Built with React and Tailwind CSS, focusing on micro-interactions, low-latency search filtering and seamless desktop-to-mobile drawer transitions.",
           tools: "React, Framer Motion, Tailwind CSS, Express",
@@ -228,59 +216,51 @@ export const designData = {
           previewVideo: LEDGERLY_PREVIEW_VIDEO,
           tags: ["Frontend Development", "Design Engineering"],
           gallery: [
-            "images/LedgerlyProject/Ledgerly-LandingPage.png",
-            "images/LedgerlyProject/Ledgerly-LinkHub-GridView.png"
+            "/images/case-studies/ledgerly/landing.webp",
+            "/images/case-studies/ledgerly/link-hub.webp"
           ]
         }
       ]
     },
     {
       id: "research",
-      label: "UX Research",
-      filters: ["All", "Heuristic Evaluation", "User Flows", "Usability Testing"],
+      label: "UX Research & Evaluation",
       projects: [
         {
           id: 201,
           title: "McDelivery Redesign",
+          caseStudy: "/work/mcdelivery",
           accent: "#da291c",
           subCat: "Heuristic Evaluation",
-          role: "UX Researcher",
-          image: "/images/McDonaldsUXResearchCover.jpg",
-          desc: "Heuristic evaluation identifying 7 critical usability issues and redesigning core navigation for reduced order friction.",
-          longDesc: "Applied Nielsen's 10 Usability Heuristics to analyze the McDelivery ordering journey. Discovered major pain points in cart modification, address verification and delivery tracking, leading to high drop-off rates. Redesigned core user flows to reduce task completion time.",
-          tools: "FigJam, Maze, Heuristic Evaluation",
+          role: "UX Researcher & Designer",
+          image: "/images/case-studies/mcdelivery/menu-redesign.webp",
+          desc: "A walkthrough of the McDelivery India ordering website and a Figma redesign of menu navigation, search and the cart.",
+          tools: "Figma",
           timeline: "2 Weeks",
-          tags: ["Heuristic Evaluation", "UX Research"],
-          gallery: [
-            "/images/McDelivery UI UX Analysis - Khushang Singh.pdf"
-          ]
+          tags: ["Heuristic Evaluation", "UX Research"]
         },
         {
           id: 202,
-          title: "OtakuCircle Social & Discovery Flow",
-          accent: "#e11d48",
+          title: "Hitwicket Player Development",
+          caseStudy: "/work/hitwicket",
+          accent: "#39992d",
           subCat: "User Flows",
           role: "UX Researcher & Designer",
-          image: "/images/UnderDevelopment.png",
-          desc: "Optimized 1-click cataloging and peer recommendation user flows to eliminate interaction lag and cognitive overload.",
-          longDesc: "Mapped end-to-end task flows for anime discovery, status toggling and peer recommendations. Conducted user walkthroughs to refine microcopy and validate optimistic feedback states.",
-          tools: "Figma, FigJam, User Testing",
-          timeline: "2 Weeks",
-          tags: ["User Flows", "Usability Testing", "UX Research"],
-          gallery: [
-            "/images/UnderDevelopment.png"
-          ]
+          image: "/images/case-studies/hitwicket/overview.webp",
+          desc: "A first-play evaluation and design exercise focused on player details, training and upgrade decisions.",
+          tools: "Figma",
+          tags: ["User Flows", "UX Research"]
         }
       ]
     },
     {
       id: "playground",
       label: "Playground",
-      filters: ["All", "Branding", "Identity", "Visual Design", "Concepts"],
       projects: [
         {
           id: 301,
           title: "EV Club Website",
+          caseStudy: "/work/ev-club",
           accent: "#84ff00",
           subCat: "Identity",
           role: "Visual Designer",
@@ -297,15 +277,17 @@ export const designData = {
         {
           id: 302,
           title: "Anime Key Visual Concepts",
+          caseStudy: "/work/anime-key-visuals",
+          accent: "#b084ff",
           subCat: "Visual Design",
           role: "Visual & Concept Designer",
-          image: "/images/UnderDevelopment.png",
+          image: "/images/keyvisuals_cover.jpg",
           desc: "Explorations in cinematic typography, lighting and key visual poster design inspired by modern anime aesthetics.",
           longDesc: "Personal design playground exploring composition, texture overlays and dual-tone lighting techniques.",
           tools: "Photoshop, Figma",
           timeline: "Ongoing",
           tags: ["Visual Design", "Concepts"],
-          gallery: ["/images/UnderDevelopment.png"]
+          gallery: ["/images/keyvisuals_cover.jpg"]
         }
       ]
     }
@@ -378,3 +360,12 @@ export const designData = {
 
 // Backwards-compatibility export to prevent import resolution errors
 export const devData = {};
+
+export const portfolioProjects = designData.sections.flatMap(({ id, projects }) =>
+  projects.map((project) => ({ ...project, sectionId: id }))
+);
+
+export function findCaseStudy(pathname) {
+  const path = pathname.replace(/\/+$/, '').toLowerCase();
+  return portfolioProjects.find((project) => project.caseStudy === path);
+}

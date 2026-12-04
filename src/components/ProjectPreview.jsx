@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { playSoundEffect } from '../utils/soundEffects';
 
 export default function ProjectPreview({
-  src, alt, videoSrc, className = '', loading = 'lazy', fetchPriority, autoPlay = false, active = true,
+  src, alt, videoSrc, className = '', loading = 'lazy', fetchPriority, autoPlay = false, active = true, frameless = false,
 }) {
   const videoRef = useRef(null);
   const [playback, setPlayback] = useState('poster');
@@ -51,14 +51,14 @@ export default function ProjectPreview({
   }
 
   return (
-    <div className={`relative bg-[#111] ${className}`}>
+    <div className={`relative ${frameless ? '' : 'bg-[#111]'} ${className}`}>
       <img src={src} alt={alt} className="absolute inset-0 block size-full object-contain" loading={loading} fetchPriority={fetchPriority} decoding="async" />
       {videoSrc && (
         <>
           <video
             ref={videoRef}
             src={videoSrc}
-            className={`pointer-events-none absolute inset-0 size-full bg-[#111] object-contain ${showVideo ? '' : 'opacity-0'}`}
+            className={`pointer-events-none absolute inset-0 size-full object-contain ${frameless ? 'bg-transparent' : 'bg-[#111]'} ${showVideo ? '' : 'opacity-0'}`}
             preload="none"
             muted
             playsInline

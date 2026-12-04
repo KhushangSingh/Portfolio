@@ -1,10 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useLayoutEffect, useRef } from 'react';
 import { OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_PREVIEW_VIDEO } from '../../constants/otakuCircle';
-import { useTheme } from '../../context/ThemeContext';
 import BrandMark from '../BrandMark';
 import ProjectPreview from '../ProjectPreview';
-import { playSoundEffect } from '../../utils/soundEffects';
+import CaseStudyLayout, { CaseStudyBackLink } from '../case-study/CaseStudyLayout';
 import OtakuCircleDemo from './OtakuCircleDemo';
 import ResearchCount from './ResearchCount';
 import { GroupedNotesCase, MovieNightEnding, ProjectVideoCase, RemoteSearch } from './MovieNight';
@@ -53,39 +51,6 @@ const otherFeatures = [
 
 function LiveLink({ className }) {
   return <a className={className} href={OTAKU_CIRCLE_LIVE} target="_blank" rel="noreferrer">Open OtakuCircle <span className="sr-only">(opens in a new tab)</span></a>;
-}
-
-function ChapterLinks() {
-  const [active, setActive] = useState(chapters[0][0]);
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    const sections = chapters.map(([id]) => document.getElementById(id));
-    if (typeof IntersectionObserver !== 'function') return;
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(({ isIntersecting, target }) => {
-        if (isIntersecting) setActive(target.id);
-      });
-    }, { rootMargin: '-28% 0px -50% 0px' });
-
-    sections.forEach((section) => section && observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <nav className="oc-chapter-nav" aria-label="OtakuCircle case study sections" data-open={isOpen}>
-      <button className="oc-chapter-toggle" type="button" aria-expanded={isOpen} aria-controls="oc-chapter-links" onClick={() => { playSoundEffect('select'); setIsOpen(!isOpen); }}>
-        {isOpen ? 'Hide section links' : 'On this page'}
-      </button>
-      <div id="oc-chapter-links" className="oc-chapter-links">
-        {chapters.map(([id, label]) => (
-          <a key={id} href={`#${id}`} aria-current={id === active ? 'location' : undefined} onClick={() => { playSoundEffect('select'); setIsOpen(false); }}>{label}</a>
-        ))}
-      </div>
-      <Link className="oc-back-link" to="/#project-showcase" aria-label="Back to selected work" onClick={() => playSoundEffect('close')}>Back</Link>
-    </nav>
-  );
 }
 
 function ProductCapture({ file, alt, caption, hero = false, videoSrc }) {
@@ -137,7 +102,6 @@ function RecoveryExample({ title, detail, action, onTry }) {
 }
 
 export default function OtakuCircleCaseStudy() {
-  const { isDark } = useTheme();
   const demoRef = useRef(null);
   const caseRef = useRef(null);
 
@@ -161,13 +125,6 @@ export default function OtakuCircleCaseStudy() {
     demoRef.current?.showSearch(clue, showDemo);
     if (showDemo) scrollToDemo();
   }
-
-  useLayoutEffect(() => {
-    const destination = document.getElementById(window.location.hash.slice(1));
-    if (destination) destination.scrollIntoView();
-    else if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true, force: true });
-    else window.scrollTo(0, 0);
-  }, []);
 
   useLayoutEffect(() => {
     if (typeof IntersectionObserver !== 'function') return;
@@ -211,16 +168,8 @@ export default function OtakuCircleCaseStudy() {
     };
   }, []);
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = 'OtakuCircle Case Study · Khushang Singh';
-    return () => { document.title = previousTitle; };
-  }, []);
-
   return (
-    <article ref={caseRef} className="oc-case" data-project="otakucircle" data-theme={isDark ? 'dark' : 'light'}>
-      <ChapterLinks />
-      <div className="oc-case-content">
+    <CaseStudyLayout title="OtakuCircle" chapters={chapters} className="oc-case" articleRef={caseRef}>
         <section id="oc-overview" className="oc-hero" aria-labelledby="oc-title">
           <div className="oc-wrap">
             <div data-case-motion data-motion-from="top" className="oc-hero-text">
@@ -385,12 +334,11 @@ export default function OtakuCircleCaseStudy() {
               <h2 id="oc-movie-night-title">Movie night is on.</h2>
               <div className="oc-hero-actions">
                 <LiveLink className="oc-button oc-button-primary" />
-                <Link to="/#project-showcase" className="oc-button" onClick={() => playSoundEffect('close')}>Back to selected work</Link>
+                <CaseStudyBackLink className="oc-button" />
               </div>
             </div>
           </div>
         </footer>
-      </div>
-    </article>
+    </CaseStudyLayout>
   );
 }

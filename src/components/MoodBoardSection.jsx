@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { favoriteTrack } from '../constants/favoriteTrack';
+import { getMusicVolume, useMusicVolume } from '../utils/portfolioAudioMix';
 
 const cardNarration = {
   anime: 'moodAnime', basketball: 'moodBasketball', volleyball: 'moodVolleyball',
@@ -607,11 +608,20 @@ function SketchSlideshowCard({ isDark }) {
 function AllTimeMusicCard({ isDark }) {
   const [isHovered, setIsHovered] = useState(false);
   const audioRef = useRef(null);
+  const fadeFrame = useRef(null);
+  const musicVolume = useMusicVolume();
+
+  useEffect(() => {
+    if (isHovered && audioRef.current) audioRef.current.volume = musicVolume;
+  }, [isHovered, musicVolume]);
+
+  useEffect(() => () => cancelAnimationFrame(fadeFrame.current), []);
 
   const handleMouseEnter = () => {
+    cancelAnimationFrame(fadeFrame.current);
     setIsHovered(true);
     if (audioRef.current) {
-      audioRef.current.volume = 0.85;
+      audioRef.current.volume = getMusicVolume();
       const playPromise = audioRef.current.play();
       if (playPromise !== undefined) {
         playPromise.catch((err) => {
@@ -623,21 +633,20 @@ function AllTimeMusicCard({ isDark }) {
 
   const handleMouseLeave = () => {
     setIsHovered(false);
-    if (audioRef.current) {
-      // Smooth fade out
-      const fadeAudio = () => {
-        if (!audioRef.current) return;
-        if (audioRef.current.volume > 0.15) {
-          audioRef.current.volume = Math.max(0, audioRef.current.volume - 0.2);
-          setTimeout(fadeAudio, 25);
-        } else {
-          audioRef.current.pause();
-          audioRef.current.currentTime = 0;
-          audioRef.current.volume = 0.85;
-        }
-      };
-      fadeAudio();
+    const audio = audioRef.current;
+    if (!audio) return;
+    const start = performance.now();
+    function fadeAudio(now) {
+      const remaining = Math.max(0, 1 - (now - start) / 130);
+      audio.volume = getMusicVolume() * remaining;
+      if (remaining > 0) {
+        fadeFrame.current = requestAnimationFrame(fadeAudio);
+      } else {
+        audio.pause();
+        audio.currentTime = 0;
+      }
     }
+    fadeFrame.current = requestAnimationFrame(fadeAudio);
   };
 
   return (

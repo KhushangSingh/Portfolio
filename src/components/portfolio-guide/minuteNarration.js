@@ -1,10 +1,16 @@
 // Text here also supplies the script for the prerecorded narration.
 export const lines = {
   hello: 'Hi! I’ll be your guide. I’ll point out a few things as you explore.',
+  invite: 'Want me to keep guiding you as you explore? Click this button to activate me.',
+  activation: 'I’d love to show you around! Pick a project to explore or ask me where to start.',
+  tourHero: 'Meet Khushang, the product designer and UX engineer behind this portfolio. Come with me and I’ll show you how he works.',
+  tourClanForge: 'This is ClanForge. Students can find teams with open roles for hackathons or sports. Hosts can review requests right here.',
+  tourLedgerly: 'This is Ledgerly. It gives designers and developers one place to save useful links and find them again.',
   process: 'Here’s how he works. He starts by finding where people get stuck, then moves from research to a working interface.',
   work: 'This is the selected work. Each project shows what he built and the decisions behind it.',
   projects: 'This is the full archive. Open it to browse more product design, design engineering and research work.',
   credentials: 'The badge case holds some of his everyday tools. Hover over a pin to see what he uses it for.',
+  certificates: 'This is his certificate deck. Tap the top card to see the next one or choose View to read the full certificate.',
   about: 'Meet Khushang. He works across product design and UX engineering and studies computer science at Vellore Institute of Technology.',
   moodboard: 'This is the mood board. Explore the cards to find the sports, stories and music he comes back to.',
   studio: 'Welcome to the studio. Follow the white pins to see the different corners of the room up close.',
@@ -43,8 +49,8 @@ export const lines = {
 export const sectionLines = {
   '/': [
     ['#moodboard-section', 'moodboard'], ['#contact', 'contact'], ['#studio', 'studio'],
-    ['#about', 'about'], ['#credentials-and-stack', 'credentials'], ['#projects', 'projects'],
-    ['#selected-works-section', 'work'], ['#process', 'process'], ['#hero-page', null],
+    ['#about', 'about'], ['[data-minute-certificate-deck]', 'certificates'], ['#credentials-and-stack', 'credentials'],
+    ['#projects', 'projects'], ['#selected-works-section', 'work'], ['#process', 'process'], ['#hero-page', null],
   ],
   '/summary': [['#main-content', 'summary']],
   '/work/otakucircle': [

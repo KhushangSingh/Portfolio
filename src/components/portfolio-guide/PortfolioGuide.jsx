@@ -1,9 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLoading } from '../../context/LoadingContext';
 import { OTAKU_CIRCLE_CASE_STUDY } from '../../constants/otakuCircle';
 import { answerQuestion, tourStops, welcome } from './guideContent';
 import { ClockPortrait } from './MinuteChatButton';
+import ClockActorPortrait from './ClockActorPortrait';
+import ClockMascot from './ClockMascot';
 import { lines } from './minuteNarration';
 import { mascotName } from './mascotIdentity';
 import { useMinuteVoice } from './minuteVoice';
@@ -11,12 +13,29 @@ import { useMinuteNarration } from './useMinuteNarration';
 import { useMascotFlight } from './useMascotFlight';
 import './portfolioGuide.css';
 
-const ClockMascot = lazy(() => import('./ClockMascot'));
 const initialMessage = { id: 0, question: '', ...welcome };
-const introduction = { id: 'hello', text: lines.hello };
+const introNotes = {
+  greeting: { id: 'hello', text: lines.hello, pose: 'greet' },
+  invite: { id: 'invite', text: lines.invite, pose: 'present' },
+};
+const activationNote = { id: 'activation', text: lines.activation };
+const projectionDuration = { enter: 960, exit: 600 };
+const introSequence = {
+  waiting: { next: 'greeting', delay: 660 },
+  greeting: { next: 'approaching', delay: projectionDuration.enter + 4200 },
+  invite: { next: 'leaving', delay: 5800 },
+  leaving: { next: 'done', delay: projectionDuration.exit },
+};
+const mascotTransitions = {
+  entering: { next: 'active', delay: projectionDuration.enter },
+  leaving: { next: 'stopped', delay: projectionDuration.exit },
+};
 const interruption = { clip: 'hurry', text: lines.hurry };
+const anchoredDetails = new Set(['lamp', 'studioBooks', 'credentials', 'certificates']);
+const contactField = '#contact form :is(input:not([type="hidden"]), textarea, select, #contact-inquiry-type):not(:disabled)';
+const COOLDOWN_MS = 25_000;
 
-function scrollToDestination(href, moveFocus, progress) {
+function scrollToDestination(href, moveFocus, progress, onArrival) {
   const target = document.getElementById(href.split('#')[1]);
   if (!target) return;
   if (moveFocus) {
@@ -31,9 +50,10 @@ function scrollToDestination(href, moveFocus, progress) {
     : -headerOffset;
   const top = window.scrollY + target.getBoundingClientRect().top + offset;
   if (window.__lenis) {
-    window.__lenis.scrollTo(top, { immediate: reduced });
+    window.__lenis.scrollTo(top, { immediate: reduced, onComplete: () => onArrival?.(target) });
   } else {
-    window.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
+    window.scrollTo({ top, behavior: reduced || onArrival ? 'instant' : 'smooth' });
+    onArrival?.(target);
   }
 }
 
@@ -48,15 +68,17 @@ export default function PortfolioGuide() {
   const [tourIndex, setTourIndex] = useState(-1);
   const [pose, setPose] = useState('idle');
   const [listening, setListening] = useState(false);
-  const [motionPaused, setMotionPaused] = useState(false);
   const [studioControlsOpen, setStudioControlsOpen] = useState(false);
   const [actorHovered, setActorHovered] = useState(false);
   const [actorFocused, setActorFocused] = useState(false);
-  const [activated, setActivated] = useState(() => Boolean(navigator.userActivation?.hasBeenActive));
-  const [intro, setIntro] = useState(false);
+  const [useMascotSprites, setUseMascotSprites] = useState(false);
+  const [hasUserGesture, setHasUserGesture] = useState(() => Boolean(navigator.userActivation?.hasBeenActive));
+  const [mascot, setMascot] = useState('waiting');
+  const [introStage, setIntroStage] = useState('waiting');
   const [reaction, setReaction] = useState(null);
+  const [contactEditing, setContactEditing] = useState(null);
+  const contactInteraction = useRef({ hasInteracted: false, lastInteractionTime: 0 });
   const { enabled: voiceEnabled, setVoiceEnabled, playing, speak, stop: stopSpeaking, readViseme } = useMinuteVoice();
-  const [speechStatus, setSpeechStatus] = useState('');
   const launcher = useRef(null);
   const actor = useRef(null);
   const guideTitle = useRef(null);
@@ -67,28 +89,101 @@ export default function PortfolioGuide() {
   const taps = useRef({ count: 0, last: 0 });
   const reactionTimer = useRef(null);
   const pendingScroll = useRef(null);
+  const tourArrivalTimer = useRef(null);
+  const [tourCue, setTourCue] = useState(null);
   const tourActive = tourIndex >= 0;
   const stop = tourStops[tourIndex];
-  const speechAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  const arrivedAtStop = tourActive && tourCue?.stop === stop;
   const path = location.pathname.replace(/\/+$/, '') || '/';
+  const heroLanding = path === '/' && !location.hash;
+  const guideActive = mascot === 'entering' || mascot === 'active';
+  const followsContact = path === '/' && (guideActive || mascot === 'waiting') && !isLoading && !isOpen && !studioControlsOpen;
+  const editing = followsContact ? contactEditing : null;
+  const inIntro = !editing && heroLanding && introStage !== 'waiting' && introStage !== 'done';
+  const introNote = inIntro ? introNotes[introStage] : null;
+  const actorVisible = inIntro || guideActive || mascot === 'leaving' || Boolean(editing);
   const changeTopic = useCallback(() => {
     clearTimeout(reactionTimer.current);
     clearTimeout(timer.current);
     setReaction(null);
-    setIntro(false);
     setPose('idle');
     return stopSpeaking();
   }, [stopSpeaking]);
-  const cue = useMinuteNarration(path, isOpen || isLoading || studioControlsOpen, changeTopic, reaction?.id === 'bow');
-  const note = isOpen || studioControlsOpen ? null : reaction || cue;
-  const audioCue = note || (!isOpen && !studioControlsOpen && intro ? introduction : null);
+  const activation = reaction === activationNote ? activationNote : null;
+  const cue = useMinuteNarration(path,
+    !guideActive || isOpen || isLoading || studioControlsOpen || Boolean(editing || activation),
+    changeTopic, reaction?.id === 'bow');
+  const note = isOpen || studioControlsOpen || editing ? null : introNote || (guideActive ? reaction || cue : null);
+  const dialogue = tourActive ? (arrivedAtStop ? stop : null) : activation || note;
+  const animateMouth = Boolean(dialogue && playing === dialogue.id);
+  const faceScreen = Boolean(introNote || activation || mascot === 'entering' || (isOpen && !tourActive));
 
   useMascotFlight(actor, {
-    heroLanding: path === '/' && !location.hash,
-    paused: isOpen || studioControlsOpen || motionPaused || actorHovered || actorFocused,
-    cue: reaction ? null : cue,
+    visible: actorVisible,
+    introStage: inIntro ? introStage : null,
+    setIntroStage,
+    launcher,
+    paused: !editing && (studioControlsOpen || (!tourActive && (isOpen || actorHovered || actorFocused))),
+    cue: tourActive ? (arrivedAtStop ? tourCue : null) : editing || reaction ? null : cue,
     noteText: note?.text,
+    editing,
   });
+
+  useEffect(() => {
+    if (!followsContact) return;
+    const form = document.querySelector('#contact form');
+    let blurFrame;
+    let pointerInForm = false;
+
+    function trackPointer(event) {
+      pointerInForm = Boolean(form?.contains(event.target));
+      if (!pointerInForm) clearEditing();
+    }
+
+    function trackField(event) {
+      const field = event.target instanceof Element ? event.target.closest(contactField) : null;
+      if (!field) return;
+      cancelAnimationFrame(blurFrame);
+      const now = performance.now();
+      const interaction = contactInteraction.current;
+      const celebrate = !interaction.hasInteracted || now - interaction.lastInteractionTime >= COOLDOWN_MS;
+      interaction.hasInteracted = true;
+      interaction.lastInteractionTime = now;
+      setIntroStage('done');
+      setContactEditing((current) => current?.field === field && !celebrate
+        ? current
+        : { field, celebration: celebrate ? {} : current?.celebration });
+    }
+
+    function leaveForm(event) {
+      if (!(event.target instanceof Element) || !event.target.matches(contactField)) return;
+      if (event.relatedTarget && form?.contains(event.relatedTarget)) return;
+      if (!event.relatedTarget && pointerInForm) return;
+      // Focus can pass through the document briefly during a touch or dropdown interaction.
+      blurFrame = requestAnimationFrame(() => {
+        if (!form?.contains(document.activeElement)) clearEditing();
+      });
+    }
+
+    function clearEditing() {
+      setContactEditing(null);
+    }
+
+    document.addEventListener('click', trackField);
+    document.addEventListener('pointerdown', trackPointer);
+    document.addEventListener('focusin', trackField);
+    document.addEventListener('focusout', leaveForm);
+    form?.addEventListener('submit', clearEditing);
+    return () => {
+      cancelAnimationFrame(blurFrame);
+      document.removeEventListener('click', trackField);
+      document.removeEventListener('pointerdown', trackPointer);
+      document.removeEventListener('focusin', trackField);
+      document.removeEventListener('focusout', leaveForm);
+      form?.removeEventListener('submit', clearEditing);
+      clearEditing();
+    };
+  }, [followsContact]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -97,60 +192,70 @@ export default function PortfolioGuide() {
   }, [isOpen, tourActive, tourIndex]);
 
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, isOpen, tourActive]);
+    if (isOpen && !tourActive && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, isOpen, tourActive, activation]);
 
   useEffect(() => {
     const current = pendingScroll.current;
     if (!current || location.pathname + location.hash !== current.href) return;
     pendingScroll.current = null;
-    scrollToDestination(current.href, current.moveFocus, current.progress);
+    scrollToDestination(current.href, current.moveFocus, current.progress, current.onArrival);
   }, [location]);
 
   useEffect(() => {
-    let introTimer;
-    const currentActor = actor.current;
-    const onGreet = () => {
-      setIntro(true);
-      introTimer = setTimeout(() => setIntro(false), 4100);
-    };
-    currentActor.addEventListener('minute-greet', onGreet);
     return () => {
-      currentActor.removeEventListener('minute-greet', onGreet);
-      clearTimeout(introTimer);
       clearTimeout(timer.current);
       clearTimeout(reactionTimer.current);
+      clearTimeout(tourArrivalTimer.current);
     };
   }, []);
 
   useEffect(() => {
-    if (activated) return;
-    const unlock = () => setActivated(true);
+    const step = introSequence[introStage];
+    if (!heroLanding || guideActive || isLoading || studioControlsOpen || !step) return;
+    const timeout = setTimeout(() => {
+      setIntroStage(introStage === 'waiting' && window.scrollY > 72 ? 'done' : step.next);
+    }, step.delay);
+    return () => clearTimeout(timeout);
+  }, [guideActive, heroLanding, introStage, isLoading, studioControlsOpen]);
+
+  useEffect(() => {
+    const transition = mascotTransitions[mascot];
+    if (!transition) return;
+    const timeout = setTimeout(() => setMascot(transition.next), transition.delay);
+    return () => clearTimeout(timeout);
+  }, [mascot]);
+
+  useEffect(() => {
+    if (hasUserGesture) return;
+    const unlock = () => setHasUserGesture(true);
     document.addEventListener('pointerup', unlock, { once: true });
     document.addEventListener('keydown', unlock, { once: true });
     return () => {
       document.removeEventListener('pointerup', unlock);
       document.removeEventListener('keydown', unlock);
     };
-  }, [activated]);
+  }, [hasUserGesture]);
 
   useEffect(() => {
-    if (!audioCue || !activated || !voiceEnabled || isLoading) return;
-    let startVoice;
+    if (!dialogue || isLoading || !voiceEnabled || !hasUserGesture) return;
+    let startSpeech;
     function narrate() {
       if (document.hidden || document.querySelector('[aria-modal="true"]')) return;
-      if (audioCue.kind === 'section' && actor.current?.dataset.pose === 'fly') {
-        startVoice = setTimeout(narrate, 120);
+      if ((dialogue.kind === 'section' || anchoredDetails.has(dialogue.id)) && actor.current?.dataset.pose === 'fly') {
+        startSpeech = setTimeout(narrate, 120);
         return;
       }
-      speak(audioCue.text, audioCue.id, audioCue.id, audioCue.interrupted ? interruption : undefined);
+      speak(dialogue.text, dialogue.id, dialogue.id, dialogue.interrupted ? interruption : undefined);
     }
-    startVoice = setTimeout(narrate, audioCue.kind === 'detail' ? 0 : 180);
+    const isEntrance = dialogue === introNotes.greeting || dialogue === activationNote;
+    const delay = isEntrance ? projectionDuration.enter - 80 : dialogue.kind !== 'detail' ? 180 : 0;
+    startSpeech = setTimeout(narrate, delay);
     return () => {
-      clearTimeout(startVoice);
+      clearTimeout(startSpeech);
       stopSpeaking();
     };
-  }, [activated, audioCue, isLoading, speak, stopSpeaking, voiceEnabled]);
+  }, [hasUserGesture, dialogue, isLoading, speak, stopSpeaking, voiceEnabled]);
 
   useEffect(() => {
     const openMonitor = () => setStudioControlsOpen(true);
@@ -170,18 +275,41 @@ export default function PortfolioGuide() {
     };
   }, []);
 
+  const startMascot = useCallback(() => {
+    clearTimeout(reactionTimer.current);
+    stopSpeaking();
+    setIntroStage('done');
+    setMascot('entering');
+    setReaction(activationNote);
+    reactionTimer.current = setTimeout(() => setReaction(null), projectionDuration.enter + 7000);
+  }, [stopSpeaking]);
+
   useEffect(() => {
     function openChat(event) {
       launcher.current = event.detail;
       setHasOpened(true);
       setOpen(true);
-      setIntro(false);
-      setReaction(null);
-      stopSpeaking();
+      setIntroStage('done');
+      if (mascot === 'waiting') startMascot();
+      else if (!activation) {
+        setReaction(null);
+        stopSpeaking();
+      }
     }
     window.addEventListener('portfolio-minute-open', openChat);
     return () => window.removeEventListener('portfolio-minute-open', openChat);
-  }, [stopSpeaking]);
+  }, [activation, mascot, startMascot, stopSpeaking]);
+
+  function toggleMascot() {
+    if (guideActive) {
+      changeTopic();
+      setActorHovered(false);
+      setActorFocused(false);
+      setMascot('leaving');
+    } else {
+      startMascot();
+    }
+  }
 
   function react(nextPose, duration = 1250) {
     clearTimeout(timer.current);
@@ -200,37 +328,28 @@ export default function PortfolioGuide() {
     reactionTimer.current = setTimeout(() => setReaction(null), 2800);
   }
 
-  function readReply(item) {
-    if (playing === item.id) {
-      stopSpeaking();
-      return;
-    }
-    setSpeechStatus('');
-    if (speak(item.text, item.clip, item.id) === false) setSpeechStatus('A compatible English voice isn’t available on this device.');
-  }
-
   function close(restoreFocus = true) {
     clearTimeout(timer.current);
-    stopSpeaking();
+    if (!activation) stopSpeaking();
     setOpen(false);
-    setTourIndex(-1);
+    leaveTour();
     setListening(false);
     setPose('idle');
     if (restoreFocus) requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true }));
   }
 
-  function goTo(href, moveFocus = false, progress) {
+  function goTo(href, moveFocus = false, progress, onArrival) {
     if (!href.includes('#')) {
       navigate(href);
       if (moveFocus) requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
       return;
     }
     if (location.pathname + location.hash === href) {
-      scrollToDestination(href, moveFocus, progress);
+      scrollToDestination(href, moveFocus, progress, onArrival);
       return;
     }
-    pendingScroll.current = { href, moveFocus, progress };
-    navigate(href);
+    pendingScroll.current = { href, moveFocus, progress, onArrival };
+    navigate(href, onArrival ? { state: { fromTour: true } } : undefined);
   }
 
   function followLink(event, action) {
@@ -241,14 +360,41 @@ export default function PortfolioGuide() {
   }
 
   function visitStop(index) {
-    stopSpeaking();
+    clearTimeout(tourArrivalTimer.current);
+    changeTopic();
+    setIntroStage('done');
+    if (!guideActive) setMascot('entering');
+    setTourCue(null);
     setTourIndex(index);
     const next = tourStops[index];
-    goTo(next.destination.href, false, next.progress);
+    const { href } = next.destination;
+    function arrive(target) {
+      if (tourArrivalTimer.current !== timeout || !target?.isConnected) return;
+      clearTimeout(timeout);
+      tourArrivalTimer.current = null;
+      const heading = target.matches('h1,h2,h3') ? target : target.querySelector('h1,h2,h3');
+      setTourCue({
+        stop: next, id: 'tour', kind: 'section',
+        target: next.progress === undefined && heading ? heading : target,
+        side: index % 2 ? 'right' : 'left',
+      });
+    }
+    const timeout = setTimeout(() => arrive(document.getElementById(href.split('#')[1])), 1600);
+    tourArrivalTimer.current = timeout;
+    goTo(href, false, next.progress, arrive);
+  }
+
+  function leaveTour() {
+    if (!tourActive) return;
+    clearTimeout(tourArrivalTimer.current);
+    tourArrivalTimer.current = null;
+    setTourCue(null);
+    setTourIndex(-1);
   }
 
   function exitTour() {
-    setTourIndex(-1);
+    stopSpeaking();
+    leaveTour();
     react('celebrate');
   }
 
@@ -265,9 +411,8 @@ export default function PortfolioGuide() {
     if (!submitted) return;
     const answer = answerQuestion(submitted, messages.at(-1)?.project);
     stopSpeaking();
-    setSpeechStatus('');
     const message = { ...answer, question: submitted, id: nextMessageId.current++ };
-    setMessages((previous) => [...previous.slice(-11), message]);
+    setMessages((previous) => [...previous, message]);
     setQuestion('');
     react(answer.pose || 'talk');
   }
@@ -279,44 +424,65 @@ export default function PortfolioGuide() {
     else close();
   }
 
-  const workQuestion = location.pathname === OTAKU_CIRCLE_CASE_STUDY ? 'What is OtakuCircle?' : 'Show me your work';
+  const workQuestion = location.pathname === OTAKU_CIRCLE_CASE_STUDY ? 'What is OtakuCircle?' : 'Show me his works';
   const storyPose = note?.kind === 'detail' ? 'present' : 'speaking';
-  const currentPose = pose !== 'idle' ? pose : playing !== null ? storyPose
-    : listening ? 'listen' : actorHovered ? 'peek' : note?.kind === 'detail' ? 'point' : 'idle';
+  const currentPose = editing ? 'idle' : introNote?.pose || (mascot === 'entering' ? 'wave' : pose !== 'idle' ? pose
+    : listening ? 'listen' : playing !== null || note?.kind === 'section' ? storyPose
+      : actorHovered && !faceScreen ? 'peek' : note?.kind === 'detail' ? 'point' : 'idle');
+  const projection = mascot === 'entering' || inIntro && introStage === 'greeting' ? 'enter'
+    : mascot === 'leaving' || inIntro && introStage === 'leaving' ? 'exit' : undefined;
 
   return (
-    <div className="clock-guide" data-studio-controls-open={studioControlsOpen || undefined} data-motion-paused={motionPaused || undefined} hidden={isLoading} onKeyDown={handleKeyDown}>
-      <div className="clock-guide-actor" ref={actor}>
-        <button
-          className="clock-guide-launcher"
-          type="button"
-          aria-label={`Play with ${mascotName}`}
-          onPointerEnter={(event) => { if (event.pointerType === 'mouse') setActorHovered(true); }}
-          onPointerLeave={() => setActorHovered(false)}
-          onFocus={(event) => setActorFocused(event.currentTarget.matches(':focus-visible'))}
-          onBlur={() => setActorFocused(false)}
-          onClick={reactToTap}
-        >
-          <span className="clock-guide-model">
-            <ClockPortrait full />
-            <Suspense fallback={null}>
-              <ClockMascot
-                pose={currentPose}
-                paused={motionPaused}
-                speaking={playing !== null}
-                readViseme={readViseme}
-              />
-            </Suspense>
-          </span>
-        </button>
-        <span className="clock-guide-greeting">Hi!</span>
+    <div className="clock-guide" data-guide-active={guideActive || undefined} data-studio-controls-open={studioControlsOpen || undefined} hidden={isLoading} onKeyDown={handleKeyDown}>
+      <div
+        id="clock-guide-actor"
+        className="clock-guide-actor minute-appearance"
+        ref={actor}
+        hidden={!actorVisible}
+        data-intro-stage={inIntro ? introStage : undefined}
+        data-projection={projection}
+        data-contact-editing={editing ? '' : undefined}
+        style={projection ? { '--minute-projection-time': `${projectionDuration[projection]}ms` } : undefined}
+      >
+        {actorVisible && (
+          <>
+            <button
+              className="clock-guide-launcher"
+              type="button"
+              disabled={!guideActive || Boolean(editing)}
+              aria-label={`Play with ${mascotName}`}
+              onPointerEnter={(event) => { if (event.pointerType === 'mouse') setActorHovered(true); }}
+              onPointerLeave={() => setActorHovered(false)}
+              onFocus={(event) => setActorFocused(event.currentTarget.matches(':focus-visible'))}
+              onBlur={() => setActorFocused(false)}
+              onClick={reactToTap}
+            >
+              <span className="clock-guide-float">
+                <span className="minute-appearance-body">
+                  <span className="clock-guide-model">
+                    <span className="minute-pirouette">
+                      <span className="minute-pirouette-turn">
+                        <span className="minute-clock-case" aria-hidden="true">
+                          <span /><span /><span /><span /><span /><span />
+                        </span>
+                        <ClockActorPortrait pose={currentPose} animate={animateMouth} readViseme={readViseme} useSprites={useMascotSprites} />
+                      </span>
+                      <ClockMascot pose={currentPose} animateMouth={animateMouth} faceScreen={faceScreen} readViseme={readViseme} onFallback={setUseMascotSprites} />
+                    </span>
+                  </span>
+                </span>
+              </span>
+            </button>
+            <span className="minute-appearance-effects" aria-hidden="true"><span /></span>
+          </>
+        )}
         {note && (
           <div role="status" className="clock-guide-note" data-compact={note.text.length <= 34 || undefined} key={note.id}>
             {note.text}
           </div>
         )}
       </div>
-      {note?.kind === 'detail' && !note.target?.matches('[data-minute-avoid]') && (
+      {note?.kind === 'detail' && !anchoredDetails.has(note.id) && !note.target?.matches('[data-minute-avoid]') && (
         <div className="clock-guide-transit" data-compact={note.text.length <= 34 || undefined} aria-hidden="true" key={note.id}>
           {note.text}
         </div>
@@ -327,8 +493,8 @@ export default function PortfolioGuide() {
             <div className="clock-guide-tour-top">
               <ClockPortrait />
               <div>
-                <span className="clock-guide-step">Stop {tourIndex + 1} of {tourStops.length}</span>
                 <h2 id="clock-guide-tour-title" tabIndex={-1} ref={tourTitle}>{stop.title}</h2>
+                <span className="clock-guide-step">Stop {tourIndex + 1} of {tourStops.length}</span>
               </div>
             </div>
             <p>{stop.text}</p>
@@ -345,20 +511,20 @@ export default function PortfolioGuide() {
         {hasOpened && (
           <section id="clock-guide-dialog" className="clock-guide-panel" role="dialog" hidden={!isOpen || tourActive} aria-labelledby="clock-guide-title">
             <div className="clock-guide-header">
-              <div className="clock-guide-header-copy">
-                <h2 id="clock-guide-title" ref={guideTitle} tabIndex={-1}>{mascotName}</h2>
+              <h2 id="clock-guide-title" ref={guideTitle} tabIndex={-1}>{mascotName}</h2>
+              <div className="clock-guide-header-actions">
                 <button type="button" onClick={() => visitStop(0)} className="clock-guide-tour-button">Start tour</button>
-                <button type="button" onClick={() => setVoiceEnabled(!voiceEnabled)} className="clock-guide-tour-button clock-guide-voice" aria-pressed={voiceEnabled}>
+                <button type="button" onClick={() => setVoiceEnabled(!voiceEnabled)} className="clock-guide-tour-button" aria-pressed={voiceEnabled}>
                   {voiceEnabled ? 'Voice on' : 'Voice off'}
+                </button>
+                <button className="clock-guide-mascot-toggle" type="button" aria-controls="clock-guide-actor" onClick={toggleMascot}>
+                  {guideActive ? 'Stop mascot' : 'Start mascot'}
                 </button>
               </div>
               <button className="clock-guide-close" type="button" aria-label="Close chat" onClick={() => close()}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
                   <path d="m6 6 12 12M18 6 6 18" />
                 </svg>
-              </button>
-              <button className="clock-guide-motion" type="button" onClick={() => setMotionPaused((paused) => !paused)}>
-                {motionPaused ? 'Resume motion' : 'Pause motion'}
               </button>
             </div>
             <div className="clock-guide-log" ref={log} role="log" aria-label={`Conversation with ${mascotName}`} data-lenis-prevent tabIndex={0}>
@@ -366,27 +532,28 @@ export default function PortfolioGuide() {
                 <div key={item.id} className="clock-guide-exchange">
                   {item.question && <p className="clock-guide-question"><span className="sr-only">You said </span>{item.question}</p>}
                   <p className="clock-guide-reply"><span className="sr-only">{mascotName} said </span>{item.text}</p>
-                  {(item.actions?.length > 0 || speechAvailable || item.clip) && (
+                  {item.actions?.length > 0 && (
                     <div className="clock-guide-reply-actions">
-                      {item.actions?.map((action) => (
+                      {item.actions.map((action) => (
                         <a key={action.href} href={action.href} onClick={(event) => followLink(event, action)}
                           target={action.external ? '_blank' : undefined} rel={action.external ? 'noreferrer' : undefined}>
                           {action.label}
                         </a>
                       ))}
-                      {(speechAvailable || item.clip) && <button type="button" onClick={() => readReply(item)}>
-                        {playing === item.id ? 'Stop reading' : 'Read aloud'}
-                      </button>}
                     </div>
                   )}
                 </div>
               ))}
+              {activation && (
+                <div className="clock-guide-exchange">
+                  <p className="clock-guide-reply"><span className="sr-only">{mascotName} said </span>{activation.text}</p>
+                </div>
+              )}
             </div>
-            <span className={speechStatus ? "clock-guide-speech-status" : "sr-only"} role="status">{speechStatus}</span>
             <div className="clock-guide-entry">
               {messages.length === 1 && (
                 <div className="clock-guide-suggestions">
-                  {[workQuestion, 'Find a résumé', 'Contact'].map((text) => (
+                  {[workQuestion, 'Resume', 'Contact'].map((text) => (
                     <button type="button" key={text} onClick={() => ask(text)}>{text}</button>
                   ))}
                 </div>

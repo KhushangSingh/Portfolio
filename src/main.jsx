@@ -3,7 +3,7 @@ import './index.css';
 
 const container = document.getElementById('root');
 const intro = document.querySelector('#portfolio-loader:not([hidden])');
-const introFinished = intro
+const introFinished = intro && intro.dataset.phase !== 'revealing'
   ? new Promise((resolve) => document.addEventListener('portfolio-intro-finished', resolve, { once: true }))
   : Promise.resolve();
 

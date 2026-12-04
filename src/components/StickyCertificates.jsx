@@ -78,7 +78,7 @@ export const StickyCertificates = () => {
   };
 
   return (
-    <div className="w-full flex flex-col items-center relative select-none pt-8 sm:pt-10">
+    <div data-minute-certificate-deck className="w-full flex flex-col items-center relative select-none pt-8 sm:pt-10">
       
       {/* FLOATING ACTION PROMPT (ABOVE DECK, RIGHT CORNER - Elevated z-index & styled matching name bulb / prompt cues) */}
       <div className="w-full max-w-[600px] flex justify-end items-center mb-6 sm:mb-7 px-2 pointer-events-none relative z-40">
@@ -106,7 +106,7 @@ export const StickyCertificates = () => {
       </div>
 
       {/* THE STACKED HORIZONTAL CARDS ARENA (Enlarged with vertical card cascade) */}
-      <div className="relative w-full max-w-[600px] h-[390px] sm:h-[285px]">
+      <div data-minute-detail="certificates" className="relative w-full max-w-[600px] h-[390px] sm:h-[285px]">
         {deck.map((certIdx, stackIndex) => {
           const cert = CERTIFICATES_DATA[certIdx];
           const isTop = stackIndex === 0;

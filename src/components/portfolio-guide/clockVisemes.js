@@ -24,3 +24,9 @@ export function clockVisemeAt(cues, seconds) {
   }
   return cues[first * 2 + 1] ?? restViseme;
 }
+
+const speechMouthSequence = [3, 8, 5, 1, 4, 2, 6, 0];
+
+export function approximateSpeechViseme(seconds) {
+  return speechMouthSequence[Math.floor(seconds * 11) % speechMouthSequence.length];
+}

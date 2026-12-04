@@ -14,9 +14,7 @@ const INQUIRY_TYPES = [
 
 export default function ContactForm({ className = '', onSubmitted }) {
   const { isDark } = useTheme();
-  const formRef = useRef(null);
   const dropdownRef = useRef(null);
-  const typingTimeoutRef = useRef(null);
   const thumbsUpTimeoutRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -32,7 +30,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [showThumbsUp, setShowThumbsUp] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // Click-outside and Escape key listener for custom dropdown menu
@@ -58,30 +55,15 @@ export default function ContactForm({ className = '', onSubmitted }) {
   // Cleanup timeouts on unmount
   useEffect(() => {
     return () => {
-      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       if (thumbsUpTimeoutRef.current) clearTimeout(thumbsUpTimeoutRef.current);
     };
   }, []);
 
-  // Trigger peeking Spider-Man when user focuses or types into any field
   const handleFieldFocus = () => {
-    setIsTyping(true);
     if (showThumbsUp) {
       setShowThumbsUp(false);
       setIsSuccess(false);
     }
-  };
-
-  const handleFieldBlur = () => {
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
-    }
-    typingTimeoutRef.current = setTimeout(() => {
-      const active = document.activeElement;
-      if (!formRef.current || !formRef.current.contains(active)) {
-        setIsTyping(false);
-      }
-    }, 1400);
   };
 
   const handleFieldChange = (e) => {
@@ -91,37 +73,12 @@ export default function ContactForm({ className = '', onSubmitted }) {
       setErrors((prev) => ({ ...prev, [name]: null }));
     }
 
-    setIsTyping(true);
-    if (showThumbsUp) {
-      setShowThumbsUp(false);
-      setIsSuccess(false);
-    }
-
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
-    }
-    // Keep peeking while typing; tucks back after 3 seconds of idle if focus is lost
-    typingTimeoutRef.current = setTimeout(() => {
-      const active = document.activeElement;
-      if (!formRef.current || !formRef.current.contains(active)) {
-        setIsTyping(false);
-      }
-    }, 3200);
+    handleFieldFocus();
   };
 
   const handleSelectInquiry = (type) => {
     setFormData((prev) => ({ ...prev, inquiryType: type }));
     setIsDropdownOpen(false);
-    setIsTyping(true);
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
-    }
-    typingTimeoutRef.current = setTimeout(() => {
-      const active = document.activeElement;
-      if (!formRef.current || !formRef.current.contains(active)) {
-        setIsTyping(false);
-      }
-    }, 2800);
   };
 
   const validate = () => {
@@ -155,7 +112,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
     }
 
     setIsSubmitting(true);
-    setIsTyping(false);
     try {
       playSoundEffect('click');
     } catch {
@@ -200,34 +156,12 @@ export default function ContactForm({ className = '', onSubmitted }) {
 
   return (
     <div 
-      ref={formRef}
       className={`relative p-6 sm:p-8 rounded-2xl border transition-all duration-300 ${
         isDark 
           ? 'bg-[#0f1013] border-white/10 text-white shadow-xl shadow-black/40' 
           : 'bg-white border-black/10 text-neutral-900 shadow-lg shadow-neutral-200/50'
       } ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-full top-28 z-20 w-[3.75rem] -translate-x-[12%] select-none sm:top-32 sm:w-[5.5rem] md:top-36 md:w-[7.25rem] lg:w-[8.25rem] xl:w-[9.25rem] min-[1600px]:w-48 min-[1720px]:w-[14.5rem] min-[1840px]:w-[16.5rem]"
-        style={{ clipPath: 'inset(-24px -36px -36px 0)' }}
-      >
-        <AnimatePresence>
-          {isTyping && !showThumbsUp && (
-            <Motion.img
-              key="peeking-spiderman"
-              src="/images/spiderman_peeking.svg"
-              alt=""
-              initial={{ x: '-78%', opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: '-78%', opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 125, damping: 20 }}
-              className="block h-auto w-full drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
-            />
-          )}
-        </AnimatePresence>
-      </div>
-
       {/* 2. THE FORM (Remains visible and interactive at all times) */}
       <form
         onSubmit={handleSubmit}
@@ -267,7 +201,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
               value={formData.name}
               onChange={handleFieldChange}
               onFocus={handleFieldFocus}
-              onBlur={handleFieldBlur}
               placeholder="e.g. Alex Chen"
               className={`px-3.5 py-2.5 rounded-xl text-sm font-sans border outline-none transition-colors ${
                 errors.name 
@@ -296,7 +229,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
               value={formData.email}
               onChange={handleFieldChange}
               onFocus={handleFieldFocus}
-              onBlur={handleFieldBlur}
               placeholder="e.g. alex@company.com"
               className={`px-3.5 py-2.5 rounded-xl text-sm font-sans border outline-none transition-colors ${
                 errors.email 
@@ -328,7 +260,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
               value={formData.socialUrl}
               onChange={handleFieldChange}
               onFocus={handleFieldFocus}
-              onBlur={handleFieldBlur}
               placeholder="e.g. linkedin.com/in/... or @github"
               className={`px-3.5 py-2.5 rounded-xl text-sm font-sans border outline-none transition-colors ${
                 isDark 
@@ -436,7 +367,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
             value={formData.subject}
             onChange={handleFieldChange}
             onFocus={handleFieldFocus}
-            onBlur={handleFieldBlur}
             placeholder="e.g. Design engineering internship or contract inquiry"
             className={`px-3.5 py-2.5 rounded-xl text-sm font-sans border outline-none transition-colors ${
               isDark 
@@ -466,7 +396,6 @@ export default function ContactForm({ className = '', onSubmitted }) {
             value={formData.message}
             onChange={handleFieldChange}
             onFocus={handleFieldFocus}
-            onBlur={handleFieldBlur}
             placeholder="Share project goals, role requirements or what you would like to create together..."
             className={`px-3.5 py-2.5 rounded-xl text-sm font-sans border outline-none transition-colors resize-y min-h-[110px] ${
               errors.message 

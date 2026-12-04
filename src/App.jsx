@@ -12,26 +12,29 @@ import { MusicProvider } from './context/MusicContext';
 import { LoadingProvider } from './context/LoadingContext';
 import RubiksLoader from './components/RubiksLoader';
 import { OTAKU_CIRCLE_CASE_STUDY } from './constants/otakuCircle';
+import { findCaseStudy } from './constants/data';
 import { logPageView } from './utils/visitorTracker';
 import { Analytics } from '@vercel/analytics/react';
 
 const OtakuCircleCaseStudy = lazy(() => import('./components/otakucircle/OtakuCircleCaseStudy'));
+const ProjectCaseStudy = lazy(() => import('./components/case-study/ProjectCaseStudy'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 
 function AppContent() {
   const { isDark } = useTheme();
   const location = useLocation();
-  const isPublicPortfolio = ['/', '/summary', OTAKU_CIRCLE_CASE_STUDY]
-    .includes(location.pathname.replace(/\/+$/, '') || '/');
+  const project = findCaseStudy(location.pathname);
+  const usesPointerNavigation = ['/', '/summary'].includes(location.pathname.replace(/\/+$/, '') || '/');
+  const isPublicPortfolio = usesPointerNavigation || Boolean(project);
 
   useEffect(() => {
-    if (!isPublicPortfolio) return;
+    if (!usesPointerNavigation) return;
     function preventTab(event) {
       if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) event.preventDefault();
     }
     document.addEventListener('keydown', preventTab, true);
     return () => document.removeEventListener('keydown', preventTab, true);
-  }, [isPublicPortfolio]);
+  }, [usesPointerNavigation]);
 
   // Log anonymous visitor pageview on route change
   useEffect(() => {
@@ -59,7 +62,7 @@ function AppContent() {
   }, []);
 
   return (
-    <div className={`${isPublicPortfolio ? 'portfolio-pointer-navigation ' : ''}min-h-screen w-full transition-colors duration-500 font-sans selection:bg-[#ff4d00] selection:text-white cursor-crosshair ${
+    <div className={`${usesPointerNavigation ? 'portfolio-pointer-navigation ' : ''}min-h-screen w-full transition-colors duration-500 font-sans selection:bg-[#ff4d00] selection:text-white cursor-crosshair ${
       isDark ? 'bg-[#050505] text-white' : 'bg-[#F8F8F5] text-[#121212]'
     }`}>
       {/* Bespoke Social Platform Logo Cursor */}
@@ -88,6 +91,12 @@ function AppContent() {
               <OtakuCircleCaseStudy />
             </Suspense>
           )} />
+          <Route path="/work/squadsync" element={<Navigate to="/work/clanforge" state={location.state} replace />} />
+          <Route path="/work/:slug" element={project ? (
+            <Suspense fallback={<p className="sr-only" role="status">Opening the {project.title} case study</p>}>
+              <ProjectCaseStudy key={project.id} project={project} />
+            </Suspense>
+          ) : <Navigate to="/" replace />} />
           <Route path="/overview" element={<Navigate to="/summary" replace />} />
           <Route path="/designer" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
