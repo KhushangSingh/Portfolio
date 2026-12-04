@@ -256,7 +256,7 @@ export default function ContactSection() {
 
           {/* Right Column: Direct Form (7 cols) */}
           <div className="pr-10 sm:pr-14 md:pr-[4.5rem] lg:col-span-7 lg:pr-20 xl:pr-16 min-[1600px]:pr-8 min-[1720px]:pr-3 min-[1840px]:pr-0">
-            <ContactForm />
+            <ContactForm onSubmitted={() => window.dispatchEvent(new Event('portfolio-contact-sent'))} />
           </div>
 
         </div>

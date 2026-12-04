@@ -741,8 +741,10 @@ const Designer = () => {
   const { isDark } = useTheme();
   const navigate = useNavigate();
   const { hash, state } = useLocation();
+  const linkedArchiveSection = designData.sections.find(({ id }) => id === state?.archiveSection);
   const [selectedCert, setSelectedCert] = useState(null);
-  const [showSecondaryCatalog, setShowSecondaryCatalog] = useState(Boolean(state?.archiveSection));
+  const [showSecondaryCatalog, setShowSecondaryCatalog] = useState(Boolean(linkedArchiveSection));
+  const [archiveSection, setArchiveSection] = useState(linkedArchiveSection?.id ?? designData.sections[0].id);
 
   const openProject = (project) => {
     playSoundEffect('open');
@@ -751,13 +753,22 @@ const Designer = () => {
 
   useLayoutEffect(() => {
     if (state?.fromTour) return;
-    if (hash !== '#project-showcase' && hash !== '#projects') return;
-    const destination = document.getElementById(hash.slice(1));
-    if (!destination) return;
+    const startAtHero = !hash && state?.startPortfolio;
+    const hasAnchor = ['#project-showcase', '#projects', '#contact'].includes(hash);
+    const destination = hasAnchor ? document.getElementById(hash.slice(1)) : null;
+    if (!startAtHero && !destination) return;
 
-    if (window.__lenis) window.__lenis.scrollTo(destination, { immediate: true, force: true });
-    else destination.scrollIntoView();
-  }, [hash, state?.fromTour]);
+    const lenis = window.__lenis;
+    if (lenis) {
+      // The new route may be taller than the scroll range Lenis last measured.
+      lenis.resize();
+      lenis.scrollTo(destination ?? 0, { immediate: true, force: true });
+    } else if (destination) {
+      destination.scrollIntoView();
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [hash, state?.fromTour, state?.startPortfolio]);
   
   useEffect(() => {
     const metaThemeColor = document.querySelector("meta[name='theme-color']");
@@ -839,8 +850,27 @@ const Designer = () => {
               </button>
             </div>
 
-            <div className="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
-              {portfolioProjects.map((project) => (
+            <div role="group" aria-label="Project categories" className="mb-5 flex flex-wrap gap-2">
+              {designData.sections.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={archiveSection === id}
+                  aria-controls="project-archive-list"
+                  onClick={() => setArchiveSection(id)}
+                  className={`min-h-11 rounded-lg border px-3.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5e1a] ${
+                    archiveSection === id
+                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
+                      : 'border-black/10 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div id="project-archive-list" className="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
+              {portfolioProjects.filter((project) => project.sectionId === archiveSection).map((project) => (
                 <article key={project.id}>
                   <Link
                     className="group grid items-center gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] lg:gap-10"

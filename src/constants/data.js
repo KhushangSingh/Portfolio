@@ -365,6 +365,12 @@ export const portfolioProjects = designData.sections.flatMap(({ id, projects }) 
   projects.map((project) => ({ ...project, sectionId: id }))
 );
 
+export const featuredProjects = [
+  OTAKU_CIRCLE_CASE_STUDY,
+  '/work/mcdelivery',
+  '/work/clanforge',
+].map(findCaseStudy);
+
 export function findCaseStudy(pathname) {
   const path = pathname.replace(/\/+$/, '').toLowerCase();
   return portfolioProjects.find((project) => project.caseStudy === path);

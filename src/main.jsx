@@ -1,4 +1,5 @@
 import { initAudioPreload } from './utils/audioPreloader';
+import { preloadMinuteIntro } from './components/portfolio-guide/minuteClips';
 import './index.css';
 
 const container = document.getElementById('root');
@@ -20,6 +21,7 @@ function preloadHomepageImages(theme) {
 }
 
 initAudioPreload();
+if (window.location.pathname === '/' && !window.location.hash) preloadMinuteIntro();
 if (intro) preloadHomepageImages(intro.dataset.theme);
 
 async function startPortfolio() {

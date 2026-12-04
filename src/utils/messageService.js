@@ -161,7 +161,7 @@ export const addMessage = async ({ name, email, socialUrl = '', inquiryType = 'G
   messages.unshift(newMessage);
   saveMessages(messages);
 
-  // Backup storage: only records when live recording is active (skips test form filling)
+  // The backup preference applies to submissions from this browser.
   if (isBackupActive()) {
     recordBackupResponse(newMessage);
   }
@@ -246,8 +246,7 @@ export const deleteMessage = (id) => {
 
 // Send direct email reply
 export const sendReply = async (id, replyText, customSubject) => {
-  const messages = getMessages();
-  const target = messages.find(m => m.id === id);
+  const target = getMessages().find(m => m.id === id);
   if (!target) throw new Error('Message not found');
 
   const subject = customSubject || `Re: ${target.subject} - Khushang Singh`;
@@ -269,24 +268,29 @@ export const sendReply = async (id, replyText, customSubject) => {
         })
       });
       if (res.ok) {
-        remoteDelivered = true;
+        const receipt = await res.json();
+        remoteDelivered = receipt.success === true && Boolean(receipt.deliveryId);
       }
     } catch (err) {
       console.warn('Direct reply endpoint notice:', err);
     }
   }
 
-  // Record reply in local history
-  target.status = 'replied';
-  target.reply = {
-    text: replyText.trim(),
-    sentAt: new Date().toISOString(),
-    subject,
-    method: remoteDelivered ? 'serverless_email' : 'client_dispatch'
-  };
-
-  saveMessages(messages);
-  return { success: true, remoteDelivered, message: target };
+  const messages = getMessages();
+  const saved = messages.find(m => m.id === id);
+  if (saved) {
+    if (remoteDelivered) saved.status = 'replied';
+    if (remoteDelivered || saved.reply?.method !== 'serverless_email') {
+      saved.reply = {
+        text: replyText.trim(),
+        sentAt: new Date().toISOString(),
+        subject,
+        method: remoteDelivered ? 'serverless_email' : 'client_dispatch'
+      };
+      saveMessages(messages);
+    }
+  }
+  return { success: true, remoteDelivered, message: saved || target };
 };
 
 // Construct prefilled mailto link for native desktop/mobile email client fallback

@@ -441,7 +441,7 @@ export default function ContactForm({ className = '', onSubmitted }) {
         {showThumbsUp && (
           <Motion.div
             key="spiderman-success"
-            className="pointer-events-none absolute -bottom-px -right-px z-30 flex w-[92%] max-w-[24rem] select-none flex-col items-end"
+            className="pointer-events-none absolute -bottom-px -right-px z-30 flex w-[84%] max-w-[21rem] select-none flex-col items-end"
             style={{ clipPath: 'inset(-160px -64px 0 -64px)' }}
           >
             <Motion.button

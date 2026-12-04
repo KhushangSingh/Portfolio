@@ -23,7 +23,7 @@ function findSection(path) {
   }).filter(Boolean).sort((a, b) => a.distance - b.distance)[0];
 }
 
-export function useMinuteNarration(path, quiet, onChange, holdSection) {
+export function useMinuteNarration(path, quiet, onChange, holdSection, contactSent) {
   const [cue, setCue] = useState(null);
   const lastCue = useRef(null);
   const sectionHistory = useRef(new Map());
@@ -42,7 +42,7 @@ export function useMinuteNarration(path, quiet, onChange, holdSection) {
     let currentSection;
 
     function announce(id, target, kind) {
-      if (!id || !lines[id] || document.hidden || document.querySelector(modalSelector)) return;
+      if (!id || !lines[id] || (id === 'contact' && contactSent) || document.hidden || document.querySelector(modalSelector)) return;
       const now = performance.now();
       const previous = lastCue.current;
       if (previous?.id === id && previous.path === path && now - previous.started < cueLifetime) return;
@@ -146,7 +146,7 @@ export function useMinuteNarration(path, quiet, onChange, holdSection) {
       document.removeEventListener('pointerdown', selectDetail, true);
       document.removeEventListener('click', selectDetail, true);
     };
-  }, [path, quiet, onChange, holdSection]);
+  }, [path, quiet, onChange, holdSection, contactSent]);
 
-  return quiet || cue?.path !== path ? null : cue;
+  return quiet || cue?.path !== path || (cue.id === 'contact' && contactSent) ? null : cue;
 }

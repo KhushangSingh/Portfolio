@@ -4,6 +4,9 @@ import { pronunciationForSpeech } from './mascotIdentity';
 import { approximateSpeechViseme, clockVisemeAt, restViseme } from './clockVisemes';
 import { mascotVoiceVolume, setNarrationAudible } from '../../utils/portfolioAudioMix';
 import clockVisemeTimings from './clockVisemeTimings.json';
+import { getPreloadedMinuteClip, minuteClipSource } from './minuteClips';
+
+const INTRO_AUDIO_STALL_MS = 12_000;
 
 const voices = [
   /\b(aria|jenny|ava)\b/i, /google us english/i, /\b(samantha|zira|allison|karen)\b/i,
@@ -27,20 +30,20 @@ function enabledAtStart() {
   }
 }
 
-function playClip(player, clip, onStart, onEnd, onError) {
-  player.volume = mascotVoiceVolume;
-  player.onplaying = onStart;
-  player.onended = onEnd;
-  player.onerror = onError;
-  player.src = '/audio/minute/' + clip + '.mp3';
-  return player.play();
+function clearMediaHandlers(player) {
+  player.onplaying = null;
+  player.onended = null;
+  player.onerror = null;
+  player.ontimeupdate = null;
 }
 
 export function useMinuteVoice() {
   const [enabled, setEnabled] = useState(enabledAtStart);
   const [playing, setPlaying] = useState(null);
   const audio = useRef(null);
+  const onDemandAudio = useRef(null);
   const utterance = useRef(null);
+  const stallTimer = useRef(null);
   const activeCues = useRef(null);
   const deviceSpeechStarted = useRef(null);
   const sequence = useRef(0);
@@ -49,13 +52,12 @@ export function useMinuteVoice() {
     const wasSpeaking = Boolean((audio.current && !audio.current.paused && !audio.current.ended)
       || (utterance.current && window.speechSynthesis.speaking));
     sequence.current += 1;
+    clearTimeout(stallTimer.current);
     activeCues.current = null;
     deviceSpeechStarted.current = null;
     if (audio.current) {
+      clearMediaHandlers(audio.current);
       audio.current.pause();
-      audio.current.onplaying = null;
-      audio.current.onended = null;
-      audio.current.onerror = null;
     }
     if (utterance.current) {
       utterance.current = null;
@@ -87,16 +89,24 @@ export function useMinuteVoice() {
     }
   }
 
-  const speak = useCallback((text, clip, id, leadIn) => {
+  const speak = useCallback((text, clip, id, leadIn, onComplete) => {
     stop();
     const request = sequence.current;
-    const finish = () => {
+    const finish = (result) => {
       if (request !== sequence.current) return;
+      clearTimeout(stallTimer.current);
+      if (audio.current) clearMediaHandlers(audio.current);
       activeCues.current = null;
       deviceSpeechStarted.current = null;
       utterance.current = null;
       setPlaying(null);
       setNarrationAudible(false);
+      onComplete?.(result);
+    };
+    const watchForStall = (onStall) => {
+      if (!onComplete) return;
+      clearTimeout(stallTimer.current);
+      stallTimer.current = setTimeout(onStall, INTRO_AUDIO_STALL_MS);
     };
 
     function speakWithDevice(spokenText) {
@@ -110,48 +120,78 @@ export function useMinuteVoice() {
       speech.rate = 0.93;
       speech.pitch = 1.08;
       speech.volume = mascotVoiceVolume;
+      const cancelStalledSpeech = () => {
+        if (request !== sequence.current || utterance.current !== speech) return;
+        speech.onend = null;
+        speech.onerror = null;
+        synth.cancel();
+        finish('unavailable');
+      };
       speech.onstart = () => {
         if (request !== sequence.current) return;
+        watchForStall(cancelStalledSpeech);
         deviceSpeechStarted.current = performance.now();
         setPlaying(id);
         setNarrationAudible(true);
       };
-      speech.onend = finish;
-      speech.onerror = finish;
+      speech.onend = () => finish('ended');
+      speech.onerror = () => finish('unavailable');
       utterance.current = speech;
+      watchForStall(cancelStalledSpeech);
       synth.speak(speech);
       return true;
     }
 
     const fullText = leadIn ? `${leadIn.text} ${text}` : text;
-    if (!clip) return speakWithDevice(fullText);
-
-    const player = audio.current || new Audio();
-    audio.current = player;
-    const start = () => {
-      if (request !== sequence.current) return;
-      setPlaying(id);
-      setNarrationAudible(!player.muted && player.volume > 0);
-    };
+    if (!clip) {
+      if (!speakWithDevice(fullText)) finish('unavailable');
+      return;
+    }
 
     function play(key, next, fallbackText) {
       if (request !== sequence.current) return;
+      const player = getPreloadedMinuteClip(key) || (onDemandAudio.current ||= new Audio());
+      if (audio.current && audio.current !== player) clearMediaHandlers(audio.current);
+      audio.current = player;
       activeCues.current = clockVisemeTimings[key] || null;
       // A network or decoding error can arrive through either the media event or play().
       let failed = false;
       const fallback = (error) => {
         if (failed || request !== sequence.current) return;
         failed = true;
+        clearTimeout(stallTimer.current);
+        clearMediaHandlers(player);
+        player.pause();
         activeCues.current = null;
-        if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') {
-          if (speakWithDevice(fallbackText) !== false) return;
-        }
-        finish();
+        setPlaying(null);
+        setNarrationAudible(false);
+        if (error?.name === 'NotAllowedError') finish('blocked');
+        else if (error?.name === 'AbortError' || !speakWithDevice(fallbackText)) finish('unavailable');
       };
-      playClip(player, key, start, () => { if (!failed) next(); }, () => fallback()).catch(fallback);
+      const refreshStallTimer = () => watchForStall(() => fallback());
+      let lastTime = 0;
+      player.volume = mascotVoiceVolume;
+      player.onplaying = () => {
+        if (request !== sequence.current) return;
+        refreshStallTimer();
+        setPlaying(id);
+        setNarrationAudible(!player.muted && player.volume > 0);
+      };
+      player.ontimeupdate = onComplete ? () => {
+        if (player.currentTime <= lastTime) return;
+        lastTime = player.currentTime;
+        refreshStallTimer();
+      } : null;
+      player.onended = () => { if (!failed) next(); };
+      player.onerror = () => fallback();
+      const source = minuteClipSource(key);
+      if (player.getAttribute('src') !== source) player.src = source;
+      else if (player.currentTime > 0) player.currentTime = 0;
+      refreshStallTimer();
+      player.play().catch(fallback);
     }
 
-    const playLine = () => play(clip, finish, text);
+    const playLine = () => play(clip, () => finish('ended'), text);
     if (leadIn) play(leadIn.clip, playLine, fullText);
     else playLine();
   }, [stop]);
@@ -160,7 +200,7 @@ export function useMinuteVoice() {
     const cues = activeCues.current;
     const player = audio.current;
     if (cues && player && !player.paused && !player.ended && !player.muted && player.volume > 0) {
-      return player.readyState < 3 || player.currentTime === 0 ? restViseme : clockVisemeAt(cues, player.currentTime);
+      return player.readyState < 3 || player.currentTime === 0 ? null : clockVisemeAt(cues, player.currentTime);
     }
 
     if (deviceSpeechStarted.current !== null && window.speechSynthesis.speaking) {

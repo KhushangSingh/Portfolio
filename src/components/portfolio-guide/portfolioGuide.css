@@ -59,10 +59,6 @@
   will-change: transform;
 }
 
-.clock-guide-actor[data-contact-editing] {
-  width: clamp(62px, 7vw, 104px);
-}
-
 .clock-guide-actor[data-contact-phase="away"] { visibility: hidden; }
 .clock-guide-actor:is([data-contact-phase="departing"], [data-contact-phase="returning"]) { will-change: transform; }
 
@@ -106,10 +102,21 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-guide-portrait {
+  position: relative;
   display: block;
   width: 36px;
   height: 36px;
   flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.clock-guide-portrait img {
+  position: absolute;
+  width: 154%;
+  max-width: none;
+  left: -27%;
+  top: -8%;
 }
 
 .clock-guide-model {
@@ -129,8 +136,8 @@ html.lenis-scrolling .clock-guide-launcher {
   pointer-events: none;
 }
 
-.clock-guide-model:has(canvas[data-ready="true"]) .minute-pirouette-turn,
-.clock-actor-portrait:has(.clock-actor-frames[data-ready="true"]) .clock-actor-still {
+.clock-actor-portrait:is([data-posed], [data-speaking]):has(.clock-actor-frames[data-ready="true"]) .clock-actor-still,
+.clock-guide-actor:is([data-pose="fly"], [data-contact-phase="excited"]):has(.clock-actor-frames[data-ready="true"]) .clock-actor-still {
   visibility: hidden;
 }
 
@@ -153,8 +160,24 @@ html.lenis-scrolling .clock-guide-launcher {
   transform: translate(var(--minute-portrait-x, 0%), var(--minute-actor-y, var(--minute-portrait-y)));
 }
 
-.clock-actor-frames[data-ready="true"] { opacity: 1; }
+.clock-actor-portrait:is([data-posed], [data-speaking]) .clock-actor-frames[data-ready="true"],
+.clock-guide-actor:is([data-pose="fly"], [data-contact-phase="excited"]) .clock-actor-frames[data-ready="true"] { opacity: 1; }
 .clock-guide-actor[data-pose="fly"] .clock-actor-portrait { --minute-actor-y: calc(-400% / var(--minute-pose-count)); }
+.clock-guide-actor[data-contact-phase="excited"] .clock-actor-portrait { --minute-actor-y: calc(-600% / var(--minute-pose-count)); }
+
+.clock-actor-gaze {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.clock-actor-portrait[data-watching]:not([data-posed], [data-speaking]) .clock-actor-gaze { display: block; }
+.clock-actor-pupils {
+  transform: translate(var(--minute-gaze-x, 0px), var(--minute-gaze-y, 0px));
+  transition: transform .15s ease-out;
+}
 
 .clock-guide-actor[data-direction="left"] .clock-guide-model {
   transform: rotate(-14deg);
@@ -263,14 +286,6 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-guide-mascot-toggle { margin-inline-start: auto; }
-
-.clock-guide-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 
 .clock-guide-log {
   flex: 1 1 auto;
@@ -463,12 +478,6 @@ html.lenis-scrolling .clock-guide-launcher {
   .clock-guide-actor { width: 80px; }
 }
 
-@media (width < 520px) {
-  .clock-guide-actor:is([data-intro-stage="approaching"], [data-intro-stage="invite"], [data-intro-stage="leaving"]) {
-    width: 68px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .clock-guide-panel, .clock-guide-tour { animation: none; }
   .clock-guide-model { transition: none; }
@@ -600,13 +609,17 @@ html.lenis-scrolling .clock-guide-launcher {
 
   .clock-guide-actor[data-contact-phase] .clock-guide-float { animation-play-state: paused; }
 
-  .clock-guide-actor[data-contact-phase="excited"] .clock-guide-model:not(:has(canvas[data-ready="true"])) .minute-pirouette {
+  .clock-guide-actor[data-idle-floating]:not([data-pose="fly"]) .clock-guide-float {
+    animation: clock-guide-idle 6.4s ease-in-out infinite;
+  }
+
+  .clock-guide-actor[data-contact-phase="excited"] .minute-pirouette {
     animation: minute-contact-pop 300ms ease-in-out;
   }
 
   @keyframes minute-contact-pop {
     0%, 100% { transform: translateY(0) scale(1); }
-    24% { transform: translateY(2px) scale(1.05, .94); }
+    24% { transform: translateY(2px) scale(.97); }
     64% { transform: translateY(-5px) scale(1.06); }
   }
 
@@ -619,7 +632,14 @@ html.lenis-scrolling .clock-guide-launcher {
     50% { transform: translateY(-6px) rotate(1.5deg); }
   }
 
-  .clock-guide-model:not(:has(canvas[data-ready="true"])) .clock-actor-portrait:is([data-expression="greet"], [data-expression="wave"], [data-expression="celebrate"]) {
+  @keyframes clock-guide-idle {
+    0%, 100% { transform: translate(0, 0) rotate(-1deg); }
+    25% { transform: translate(-11px, -9px) rotate(0deg); }
+    50% { transform: translate(0, -17px) rotate(1.5deg); }
+    75% { transform: translate(11px, -9px) rotate(0deg); }
+  }
+
+  .clock-guide-actor:not([data-projection]) .clock-actor-portrait:is([data-expression="greet"], [data-expression="wave"], [data-expression="celebrate"]) {
     animation: clock-portrait-hop 1.18s ease-out both;
   }
 

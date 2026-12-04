@@ -2,7 +2,9 @@ import { mascotName } from './mascotIdentity';
 
 export function ClockPortrait() {
   return (
-    <img className="clock-guide-portrait" src="/images/miss-minutes-face.webp" alt="" aria-hidden="true" />
+    <span className="clock-guide-portrait" aria-hidden="true">
+      <img src="/images/miss-minutes.webp" alt="" />
+    </span>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { caseStudyContent } from '../../constants/caseStudyContent';
+import { featuredProjects } from '../../constants/data';
 import BrandMark from '../BrandMark';
 import ProjectPreview from '../ProjectPreview';
 import CaseStudyLayout, { CaseStudyBackLink } from './CaseStudyLayout';
@@ -84,7 +85,7 @@ export default function ProjectCaseStudy({ project }) {
   const study = caseStudyContent[project.caseStudy];
   const chapters = useMemo(() => [['overview', 'Overview'], ...study.chapters.map(({ id, label }) => [id, label])], [study]);
   const cover = study.cover || { src: project.image, alt: `${project.title} project artwork`, caption: `${project.title} project preview` };
-  const archiveSection = project.id === 3 || project.id === 4 ? undefined : project.sectionId;
+  const archiveSection = featuredProjects.includes(project) ? undefined : project.sectionId;
   const links = [
     ...(study.links || []),
     ...(project.live ? [{ href: project.live, label: 'Open the live project' }] : []),

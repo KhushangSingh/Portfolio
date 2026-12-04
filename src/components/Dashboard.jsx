@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { 
@@ -26,6 +26,7 @@ import {
   fetchCloudStats 
 } from '../utils/visitorTracker';
 import { playSoundEffect } from '../utils/soundEffects';
+import { StudioConfirmation, StudioToast } from './StudioFeedback';
 
 const DEFAULT_STUDIO_PIN = import.meta.env.VITE_STUDIO_PASSCODE || 'Sheersh1904';
 
@@ -44,7 +45,7 @@ export default function Dashboard() {
   const [pinError, setPinError] = useState('');
   const [rememberDevice, setRememberDevice] = useState(true);
 
-  // Active Main Tab: 'messages' | 'analytics' | 'architecture'
+  // Active main tab: messages, analytics or settings.
   const [activeTab, setActiveTab] = useState('messages');
 
   // Analytics sub-view: 'bespoke' | 'goatcounter' | 'vercel'
@@ -56,7 +57,7 @@ export default function Dashboard() {
   const [messageFilter, setMessageFilter] = useState('all'); // 'all' (active) | 'unread' | 'starred' | 'replied' | 'archived'
   const [searchQuery, setSearchQuery] = useState('');
   
-  // Analytics Backup Vault state (Testing mode default: skips backing up test submissions)
+  // Backup recording is a preference in this browser.
   const [isBackupEnabled, setIsBackupEnabled] = useState(() => isBackupActive());
   const [backupCount, setBackupCount] = useState(() => getBackupResponses().length);
   
@@ -64,7 +65,7 @@ export default function Dashboard() {
   const [replyText, setReplyText] = useState('');
   const [replySubject, setReplySubject] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
-  const [replyStatus, setReplyStatus] = useState(null);
+  const [replyIssue, setReplyIssue] = useState(null);
 
   // Analytics state
   const [analytics, setAnalytics] = useState(getStoredAnalytics());
@@ -79,16 +80,13 @@ export default function Dashboard() {
   const topPageEntry = Object.entries(cloudStats?.pages || analytics.pageBreakdown || {}).sort((a, b) => b[1] - a[1])[0];
   const topPage = topPageEntry ? topPageEntry[0] : 'Awaiting visits';
 
-  // Copy notification state
-  const [copiedKey, setCopiedKey] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   // Custom passcode settings state
-  const [customPasscode, setCustomPasscode] = useState(() => {
-    const saved = localStorage.getItem('khushang_studio_passcode');
-    return (saved && saved !== '2026') ? saved : DEFAULT_STUDIO_PIN;
-  });
   const [newPasscodeInput, setNewPasscodeInput] = useState('');
-  const [passcodeSuccessMsg, setPasscodeSuccessMsg] = useState('');
+  const [passcodeError, setPasscodeError] = useState('');
 
   // Handle Passcode Unlock
   const handleUnlock = (e) => {
@@ -119,19 +117,25 @@ export default function Dashboard() {
     setIsAuthenticated(false);
     setEnteredPin('');
     setPinError('');
+    setConfirmation(null);
+    dismissNotice();
   };
 
   const handleSaveNewPasscode = (e) => {
     e.preventDefault();
-    if (!newPasscodeInput.trim() || newPasscodeInput.trim().length < 4) {
-      alert('Passcode must be at least 4 characters.');
+    const passcode = newPasscodeInput.trim();
+    if (passcode.length < 4) {
+      setPasscodeError('Enter a passcode with at least four characters.');
       return;
     }
-    localStorage.setItem('khushang_studio_passcode', newPasscodeInput.trim());
-    setCustomPasscode(newPasscodeInput.trim());
-    setNewPasscodeInput('');
-    setPasscodeSuccessMsg('Custom studio passcode successfully updated.');
-    setTimeout(() => setPasscodeSuccessMsg(''), 3000);
+    try {
+      localStorage.setItem('khushang_studio_passcode', passcode);
+      setNewPasscodeInput('');
+      setPasscodeError('');
+      setNotice({ text: 'Studio passcode updated.' });
+    } catch {
+      setPasscodeError('The passcode could not be saved in this browser.');
+    }
   };
 
   // Load messages & setup listeners when authenticated
@@ -189,18 +193,16 @@ export default function Dashboard() {
 
   // Selected message object - strictly null if not chosen by user
   const selectedMessage = messages.find((m) => m.id === selectedMessageId) || null;
+  const replyError = replyIssue?.id === selectedMessageId ? replyIssue.text : '';
 
-  // Initialize reply subject when selected message changes
-  useEffect(() => {
-    if (selectedMessage) {
-      setReplySubject(`Re: ${selectedMessage.subject} - Khushang Singh`);
-      setReplyText('');
-      setReplyStatus(null);
-      if (selectedMessage.status === 'unread') {
-        markAsRead(selectedMessage.id);
-      }
-    }
-  }, [selectedMessageId]);
+  function selectMessage(message) {
+    if ((message?.id ?? null) === selectedMessageId) return;
+    setSelectedMessageId(message?.id ?? null);
+    setReplySubject(message ? `Re: ${message.subject} - Khushang Singh` : '');
+    setReplyText('');
+    setReplyIssue(null);
+    if (message?.status === 'unread') markAsRead(message.id);
+  }
 
   // Active vs Archived categories
   const activeMessages = messages.filter((m) => !m.archived);
@@ -254,16 +256,18 @@ export default function Dashboard() {
   const handleArchive = (id) => {
     try { playSoundEffect('click'); } catch { /* ignore */ }
     archiveMessage(id);
+    setNotice({ text: 'Inquiry archived.' });
     if (selectedMessageId === id && messageFilter !== 'archived') {
-      setSelectedMessageId(null);
+      selectMessage(null);
     }
   };
 
   const handleUnarchive = (id) => {
     try { playSoundEffect('click'); } catch { /* ignore */ }
     unarchiveMessage(id);
+    setNotice({ text: 'Inquiry restored to the inbox.' });
     if (selectedMessageId === id && messageFilter === 'archived') {
-      setSelectedMessageId(null);
+      selectMessage(null);
     }
   };
 
@@ -272,63 +276,95 @@ export default function Dashboard() {
     const next = !isBackupEnabled;
     setBackupActive(next);
     setIsBackupEnabled(next);
+    setNotice({ text: next ? 'Inquiry backup enabled.' : 'Inquiry backup paused.' });
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this inquiry?')) {
-      try { playSoundEffect('switch'); } catch { /* ignore */ }
-      const remaining = deleteMessage(id);
-      if (selectedMessageId === id) {
-        setSelectedMessageId(remaining[0]?.id || null);
-      }
-    }
+  const handleDelete = (event, message) => {
+    const { id, subject } = message;
+    setConfirmation({
+      opener: event.currentTarget,
+      fallback: document.getElementById('inbox-heading'),
+      title: 'Delete inquiry?',
+      description: `“${subject || 'Untitled inquiry'}” will be removed from this inbox.`,
+      confirmLabel: 'Delete inquiry',
+      phrase: 'DELETE',
+      confirm: () => {
+        try { playSoundEffect('switch'); } catch { /* ignore */ }
+        deleteMessage(id);
+        if (selectedMessageId === id) selectMessage(null);
+        setNotice({ text: 'Inquiry deleted.' });
+      },
+    });
   };
 
   const handleSendReply = async () => {
     if (!replyText.trim() || !selectedMessage) return;
+    const id = selectedMessage.id;
+    const issue = { id, text: 'The server could not send this reply. Use Open in Mail App to send it.' };
     setIsSendingReply(true);
-    setReplyStatus(null);
+    setReplyIssue(null);
     try {
       playSoundEffect('click');
     } catch { /* ignore */ }
 
     try {
-      await sendReply(selectedMessage.id, replyText, replySubject);
-      setReplyStatus({
-        type: 'success',
-        text: `Reply dispatched to ${selectedMessage.email}. Status recorded in inbox.`
-      });
+      const { remoteDelivered } = await sendReply(id, replyText, replySubject);
+      if (remoteDelivered) setNotice({ text: 'Reply sent.' });
+      else setReplyIssue(issue);
       setMessages(getMessages());
-    } catch (err) {
-      setReplyStatus({
-        type: 'error',
-        text: 'Could not send through serverless API. Please use the Open in Mail App button.'
-      });
+    } catch {
+      setReplyIssue(issue);
     } finally {
       setIsSendingReply(false);
     }
   };
 
-  const handleCopy = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
-
-  const handleResetAnalytics = () => {
-    if (window.confirm('Reset all analytics tracking data back to 0?')) {
-      const fresh = resetAnalyticsData();
-      setAnalytics(fresh);
-      setCloudStats(null);
+  const handleCopy = async (email) => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setNotice({ text: 'Email address copied.' });
+    } catch {
+      setNotice({ text: 'Could not copy the email address.', error: true });
     }
   };
 
-  const handleResetMessages = () => {
-    if (window.confirm('Clear all messages and inquiries?')) {
-      const fresh = resetMessages();
-      setMessages(fresh);
-      setSelectedMessageId(null);
+  const handleExport = (exportData, label) => {
+    try {
+      exportData();
+      setNotice({ text: `${label} export started.` });
+    } catch {
+      setNotice({ text: `Could not export ${label.toLowerCase()}.`, error: true });
     }
+  };
+
+  const handleResetAnalytics = (event) => {
+    setConfirmation({
+      opener: event.currentTarget,
+      title: 'Reset local analytics?',
+      description: 'This clears the portfolio analytics stored in this browser.',
+      confirmLabel: 'Reset analytics',
+      phrase: 'RESET ANALYTICS',
+      confirm: () => {
+        setAnalytics(resetAnalyticsData());
+        setCloudStats(null);
+        setNotice({ text: 'Local analytics reset.' });
+      },
+    });
+  };
+
+  const handleResetMessages = (event) => {
+    setConfirmation({
+      opener: event.currentTarget,
+      title: 'Clear all inquiries?',
+      description: 'This removes every active and archived inquiry from this inbox.',
+      confirmLabel: 'Clear inquiries',
+      phrase: 'CLEAR INQUIRIES',
+      confirm: () => {
+        setMessages(resetMessages());
+        selectMessage(null);
+        setNotice({ text: 'Inbox cleared.' });
+      },
+    });
   };
 
   const formatTimeAgo = (isoString) => {
@@ -366,7 +402,7 @@ export default function Dashboard() {
 
           <form onSubmit={handleUnlock} className="space-y-4">
             {pinError && (
-              <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-sans font-bold text-center">
+              <div id="studio-pin-error" role="alert" className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-800 dark:text-red-300 text-xs font-sans font-bold text-center">
                 {pinError}
               </div>
             )}
@@ -381,6 +417,8 @@ export default function Dashboard() {
                 value={enteredPin}
                 onChange={(e) => setEnteredPin(e.target.value)}
                 placeholder="Enter private studio passcode"
+                aria-invalid={Boolean(pinError)}
+                aria-describedby={pinError ? 'studio-pin-error' : undefined}
                 autoFocus
                 className={`w-full px-4 py-3 rounded-xl text-sm font-sans border outline-none text-center tracking-widest ${
                   isDark 
@@ -485,9 +523,9 @@ export default function Dashboard() {
               </button>
 
               <button
-                onClick={() => setActiveTab('architecture')}
+                onClick={() => setActiveTab('settings')}
                 className={`w-full px-4 py-2.5 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all text-left cursor-pointer ${
-                  activeTab === 'architecture'
+                  activeTab === 'settings'
                     ? 'bg-[#ff5e1a] text-white shadow-md'
                     : isDark
                       ? 'bg-white/5 text-neutral-400 hover:text-white hover:bg-white/10'
@@ -529,7 +567,7 @@ export default function Dashboard() {
           <section aria-labelledby="inbox-heading" className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 id="inbox-heading" className="text-xl sm:text-2xl font-black tracking-tight">
+                <h2 id="inbox-heading" tabIndex={-1} className="text-xl sm:text-2xl font-black tracking-tight">
                   Inquiries & Messages
                 </h2>
                 <p className="text-xs text-neutral-500 font-sans mt-0.5">
@@ -539,7 +577,7 @@ export default function Dashboard() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={exportMessagesJSON}
+                  onClick={() => handleExport(exportMessagesJSON, 'Inbox')}
                   className={`px-3.5 py-2 rounded-xl text-xs font-sans font-bold uppercase tracking-wider border transition-all ${
                     isDark ? 'border-white/15 bg-white/5 text-neutral-300 hover:border-[#ff5e1a]' : 'border-black/15 bg-black/5 text-neutral-800 hover:border-[#ff5e1a]'
                   }`}
@@ -557,7 +595,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Analytics Backup Vault Banner */}
+            {/* Inquiry backup controls */}
             <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
               isDark ? 'bg-[#121318] border-white/10' : 'bg-neutral-50 border-black/10'
             }`}>
@@ -572,41 +610,40 @@ export default function Dashboard() {
                   </svg>
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold font-sans">Analytics Backup Vault</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold font-sans">Inquiry Backup</h3>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-sans font-bold uppercase tracking-wider ${
-                      isBackupEnabled ? 'bg-green-500/15 text-green-500' : 'bg-amber-500/15 text-amber-500'
+                      isBackupEnabled ? 'bg-green-500/15 text-green-800 dark:text-green-300' : 'bg-black/5 text-neutral-700 dark:bg-white/10 dark:text-neutral-300'
                     }`}>
-                      {isBackupEnabled ? 'Active Live Recording' : 'Testing Mode (Skipping)'}
+                      {isBackupEnabled ? 'Backup on' : 'Backup paused'}
                     </span>
                   </div>
                   <p className="text-[11px] text-neutral-500 font-sans mt-0.5">
-                    {isBackupEnabled 
-                      ? `Live recording is active. ${backupCount} inquiries backed up with analytics tracking.`
-                      : 'Testing mode is active. Current test submissions are skipped from the backup vault.'}
+                    Copies are stored in this browser. Pause backup before sending a test inquiry and enable it again when you’re ready.
                   </p>
+                  <p className="mt-1 text-[11px] text-neutral-500">The contact form submits inquiries in either mode.</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleToggleBackupMode}
                   className={`px-3 py-1.5 rounded-xl text-xs font-sans font-bold transition-all border ${
                     isBackupEnabled
-                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
-                      : 'border-green-500/30 bg-green-500/10 text-green-500 hover:bg-green-500/20'
+                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-900 hover:bg-amber-500/20 dark:text-amber-300'
+                      : 'border-green-500/30 bg-green-500/10 text-green-800 hover:bg-green-500/20 dark:text-green-300'
                   }`}
                 >
-                  {isBackupEnabled ? 'Switch to Testing Mode' : 'Activate Live Backup'}
+                  {isBackupEnabled ? 'Pause Backup' : 'Enable Backup'}
                 </button>
                 {backupCount > 0 && (
                   <button
-                    onClick={exportBackupJSON}
+                    onClick={() => handleExport(exportBackupJSON, 'Backup vault')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-sans font-bold border transition-all ${
                       isDark ? 'border-white/15 bg-white/5 text-neutral-300 hover:border-[#ff5e1a]' : 'border-black/15 bg-black/5 text-neutral-800 hover:border-[#ff5e1a]'
                     }`}
                   >
-                    Export Vault JSON ({backupCount})
+                    Export Backup JSON ({backupCount})
                   </button>
                 )}
               </div>
@@ -673,11 +710,20 @@ export default function Dashboard() {
                       return (
                         <div
                           key={msg.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              event.currentTarget.click();
+                            }
+                          }}
                           onClick={() => {
-                            setSelectedMessageId(msg.id);
+                            selectMessage(msg);
                             try { playSoundEffect('click'); } catch { /* ignore */ }
                           }}
-                          className={`p-4 transition-all cursor-pointer relative ${
+                          className={`p-4 transition-all cursor-pointer relative focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#ff5e1a] ${
                             isSelected
                               ? isDark ? 'bg-white/10' : 'bg-neutral-100'
                               : isDark ? 'hover:bg-white/5' : 'hover:bg-neutral-50'
@@ -767,11 +813,11 @@ export default function Dashboard() {
                           <span className="font-bold">{selectedMessage.name}</span>
                           <span className="text-neutral-500">•</span>
                           <button
-                            onClick={() => handleCopy(selectedMessage.email, 'email')}
+                            onClick={() => handleCopy(selectedMessage.email)}
                             className="font-sans text-[#ff5e1a] hover:underline"
                             title="Click to copy email"
                           >
-                            {selectedMessage.email} {copiedKey === 'email' ? '(Copied!)' : ''}
+                            {selectedMessage.email}
                           </button>
                           <span className="text-neutral-500">•</span>
                           <span className="font-sans text-neutral-400">
@@ -837,7 +883,7 @@ export default function Dashboard() {
                         )}
 
                         <button
-                          onClick={() => handleDelete(selectedMessage.id)}
+                          onClick={(event) => handleDelete(event, selectedMessage)}
                           className="px-3 py-1.5 rounded-lg text-xs font-sans font-bold border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-all"
                         >
                           Delete
@@ -855,7 +901,8 @@ export default function Dashboard() {
                       <div className="p-4 rounded-xl border border-green-500/20 bg-green-500/5 space-y-2">
                         <div className="flex items-center justify-between text-xs font-sans">
                           <span className="font-bold text-green-500">
-                            Reply Delivered on {new Date(selectedMessage.reply.sentAt).toLocaleString()}
+                            {selectedMessage.reply.method === 'client_dispatch' ? 'Reply saved locally on' : 'Reply sent on'}{' '}
+                            {new Date(selectedMessage.reply.sentAt).toLocaleString()}
                           </span>
                           <span className="text-neutral-400">
                             Method: {selectedMessage.reply.method}
@@ -880,21 +927,18 @@ export default function Dashboard() {
                         </p>
                       </div>
 
-                      {replyStatus && (
-                        <div className={`p-3 rounded-lg text-xs font-medium border ${
-                          replyStatus.type === 'success' 
-                            ? 'bg-green-500/10 border-green-500/25 text-green-400' 
-                            : 'bg-red-500/10 border-red-500/25 text-red-400'
-                        }`}>
-                          {replyStatus.text}
+                      {replyError && (
+                        <div id="studio-reply-error" role="alert" className="rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs text-red-800 dark:text-red-300">
+                          {replyError}
                         </div>
                       )}
 
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-sans font-bold uppercase tracking-wider text-neutral-400">
+                        <label htmlFor="studio-reply-subject" className="text-xs font-sans font-bold uppercase tracking-wider text-neutral-400">
                           Subject Line
                         </label>
                         <input
+                          id="studio-reply-subject"
                           type="text"
                           value={replySubject}
                           onChange={(e) => setReplySubject(e.target.value)}
@@ -907,10 +951,11 @@ export default function Dashboard() {
                       </div>
 
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-sans font-bold uppercase tracking-wider text-neutral-400">
+                        <label htmlFor="studio-reply-message" className="text-xs font-sans font-bold uppercase tracking-wider text-neutral-400">
                           Your Reply Message
                         </label>
                         <textarea
+                          id="studio-reply-message"
                           rows={4}
                           value={replyText}
                           onChange={(e) => setReplyText(e.target.value)}
@@ -929,6 +974,7 @@ export default function Dashboard() {
                             type="button"
                             onClick={handleSendReply}
                             disabled={isSendingReply || !replyText.trim()}
+                            aria-describedby={replyError ? 'studio-reply-error' : undefined}
                             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-sans font-bold uppercase tracking-wider bg-[#ff5e1a] text-white hover:bg-[#e0480a] transition-all disabled:opacity-50 shadow-md cursor-pointer"
                           >
                             <span>{isSendingReply ? 'Sending to Mailbox...' : 'Send Email Reply'}</span>
@@ -962,13 +1008,13 @@ export default function Dashboard() {
                         <polyline points="22,6 12,13 2,6" />
                       </svg>
                     </div>
-                    <div className="font-bold text-base text-neutral-300 dark:text-neutral-300">
+                    <h3 className="font-bold text-base text-neutral-700 dark:text-neutral-300">
                       {messages.length === 0 ? 'Inbox is Clean' : 'No Inquiry Selected'}
-                    </div>
+                    </h3>
                     <p className="max-w-md mx-auto leading-relaxed mt-2 text-neutral-500">
                       {messages.length === 0 
                         ? 'When a visitor messages you through the contact form, their note will appear here with direct email reply options.' 
-                        : 'Click on any inquiry from the list on the left to read its contents and send an email reply.'}
+                        : 'Select an inquiry to read or reply to it.'}
                     </p>
                   </div>
                 )}
@@ -1041,7 +1087,7 @@ export default function Dashboard() {
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={exportAnalyticsJSON}
+                      onClick={() => handleExport(exportAnalyticsJSON, 'Analytics')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-sans font-bold border transition-all ${
                         isDark ? 'border-white/15 bg-white/5 text-neutral-300 hover:border-[#ff5e1a]' : 'border-black/15 bg-black/5 text-neutral-800 hover:border-[#ff5e1a]'
                       }`}
@@ -1379,15 +1425,14 @@ export default function Dashboard() {
           </section>
         )}
 
-        {/* 5. TAB CONTENT: SETTINGS & ARCHITECTURE */}
-        {activeTab === 'architecture' && (
-          <section aria-labelledby="architecture-heading" className="space-y-6">
+        {activeTab === 'settings' && (
+          <section aria-labelledby="studio-settings-heading" className="space-y-6">
             <div>
-              <h2 id="architecture-heading" className="text-xl sm:text-2xl font-black tracking-tight">
-                Studio Settings & Security
+              <h2 id="studio-settings-heading" className="text-xl sm:text-2xl font-black tracking-tight">
+                Studio Settings
               </h2>
               <p className="text-xs text-neutral-500 font-sans mt-0.5">
-                Manage your private passcode and security access settings
+                Change the passcode used to unlock HQ in this browser.
               </p>
             </div>
 
@@ -1397,34 +1442,32 @@ export default function Dashboard() {
               <div className={`p-6 sm:p-8 rounded-2xl border space-y-4 ${
                 isDark ? 'bg-[#0e0f12] border-white/10' : 'bg-white border-black/10 shadow-sm'
               }`}>
-                <div className="inline-block px-2.5 py-1 rounded-md text-[11px] font-sans font-bold uppercase tracking-wider text-[#ff5e1a] bg-[#ff5e1a]/10 border border-[#ff5e1a]/25">
-                  Security Access Gate
-                </div>
                 <h3 className="text-xl font-bold tracking-tight">
                   Update Studio Passcode
                 </h3>
-                <p className="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                  Update the confidential passcode required to unlock HQ from any browser.
-                </p>
-
-                {passcodeSuccessMsg && (
-                  <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/25 text-green-400 text-xs font-sans font-bold">
-                    {passcodeSuccessMsg}
-                  </div>
-                )}
-
                 <form onSubmit={handleSaveNewPasscode} className="space-y-3 pt-2">
+                  <label htmlFor="studio-new-passcode" className="sr-only">New studio passcode</label>
                   <input
+                    id="studio-new-passcode"
                     type="password"
+                    autoComplete="new-password"
                     value={newPasscodeInput}
-                    onChange={(e) => setNewPasscodeInput(e.target.value)}
+                    onChange={(e) => {
+                      setNewPasscodeInput(e.target.value);
+                      if (passcodeError) setPasscodeError('');
+                    }}
                     placeholder="Enter new 4+ character passcode"
+                    aria-invalid={Boolean(passcodeError)}
+                    aria-describedby={passcodeError ? 'studio-passcode-error' : undefined}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-sans border outline-none ${
                       isDark 
                         ? 'border-white/15 bg-black/40 text-white focus:border-[#ff5e1a]' 
                         : 'border-black/15 bg-neutral-50 text-neutral-900 focus:border-[#ff5e1a]'
                     }`}
                   />
+                  {passcodeError && (
+                    <p id="studio-passcode-error" role="alert" className="text-sm font-medium text-red-800 dark:text-red-300">{passcodeError}</p>
+                  )}
                   <button
                     type="submit"
                     className="px-4 py-2 rounded-xl text-xs font-sans font-bold uppercase tracking-wider bg-[#ff5e1a] text-white hover:bg-[#e0480a] transition-all cursor-pointer"
@@ -1441,6 +1484,8 @@ export default function Dashboard() {
           </main>
         </div>
       </div>
+      {confirmation && <StudioConfirmation request={confirmation} onDismiss={() => setConfirmation(null)} />}
+      <StudioToast notice={notice} onDismiss={dismissNotice} />
     </div>
   );
 }

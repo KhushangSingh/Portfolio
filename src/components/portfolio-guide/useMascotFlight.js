@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 const interactive = 'a[href],button,input,textarea,select,[role="button"],iframe,[data-minute-avoid]';
 const heroTitleSelector = '[data-clock-perch]';
 const localNotes = {
+  activation: ['left', 'right', 'below', 'above'],
   process: ['above', 'right', 'left', 'below'],
   credentials: ['above', 'left', 'below', 'right'],
   certificates: ['left', 'right', 'above', 'below'],
@@ -259,7 +260,7 @@ function flightFrames(from, to, area, distance) {
   });
 }
 
-const contactTiming = { excited: 300, departing: 820, away: 2400, returning: 900 };
+const contactTiming = { excited: 300, departing: 820, away: 1000, returning: 900 };
 const contactEase = 'cubic-bezier(.42, 0, .58, 1)';
 
 function contactPath(from, control, to) {
@@ -294,7 +295,6 @@ function useContactFlight(actorRef, editing) {
     let movement;
     let timer;
     let destination;
-    let departedRight;
     let returnDeadline;
 
     function place(point) {
@@ -342,12 +342,6 @@ function useContactFlight(actorRef, editing) {
       moveTo(point, { x: (from.x + point.x) / 2, y: (from.y + point.y) / 2 - 10 }, clamp(200 + distance * .45, 220, 430));
     }
 
-    function outsideX(area, right) {
-      const bounds = latest.current?.field.closest('#contact')?.getBoundingClientRect();
-      return right ? Math.max(area.right, bounds?.right ?? area.right) + 24
-        : Math.min(area.left, bounds?.left ?? area.left) - area.size - 24;
-    }
-
     function finish() {
       if (destination) place(destination);
       setPhase('resting');
@@ -359,11 +353,11 @@ function useContactFlight(actorRef, editing) {
         return;
       }
       const from = actorPosition(actor);
-      moveTo(destination, { x: (from.x + destination.x) / 2, y: Math.min(from.y, destination.y) - 38 },
+      moveTo(destination, { x: from.x + (destination.x - from.x) * .24, y: Math.min(from.y, destination.y) - 38 },
         Math.max(100, returnDeadline - performance.now()), finish);
     }
 
-    function arriveFromOppositeSide() {
+    function arriveFromTopRight() {
       refreshTarget();
       if (!destination) {
         finish();
@@ -371,8 +365,8 @@ function useContactFlight(actorRef, editing) {
       }
       const area = visibleArea(actor);
       place({
-        x: outsideX(area, !departedRight),
-        y: clamp(destination.y - 140, area.top + 10, area.maxY),
+        x: area.maxX,
+        y: area.top - area.size - 24,
       });
       returnDeadline = performance.now() + contactTiming.returning;
       setPhase('returning');
@@ -382,12 +376,11 @@ function useContactFlight(actorRef, editing) {
     function depart() {
       const area = visibleArea(actor);
       const from = actorPosition(actor);
-      departedRight = from.x + area.size / 2 >= area.center;
-      const end = { x: outsideX(area, departedRight), y: area.top - area.size - 24 };
+      const end = { x: area.minX, y: area.top - area.size - 24 };
       setPhase('departing');
       moveTo(end, { x: from.x + (end.x - from.x) * .3, y: from.y - (from.y - end.y) * .72 }, contactTiming.departing, () => {
         setPhase('away');
-        timer = window.setTimeout(arriveFromOppositeSide, contactTiming.away);
+        timer = window.setTimeout(arriveFromTopRight, contactTiming.away);
       });
     }
 
@@ -454,7 +447,7 @@ function useContactFlight(actorRef, editing) {
   }, [actorRef, active]);
 }
 
-export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, launcher, paused, cue, noteText, editing }) {
+export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, launcher, paused, cue, activating, noteText, editing }) {
   const contactActive = Boolean(editing);
   useLayoutEffect(() => {
     const actor = actorRef.current;
@@ -469,6 +462,7 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
     const ropeHandle = cue?.id === 'lamp' && cue.target.querySelector('[data-minute-rope-handle]');
     const anchor = cueAnchor(cue);
     const greetingHeading = introStage === 'greeting' ? document.querySelector(heroTitleSelector)?.closest('h1') : null;
+    const activationPanel = activating ? actor.closest('.clock-guide').querySelector('.clock-guide-panel:not([hidden])') : null;
     let animation = null;
     let size = -1;
     let highlightedLauncher;
@@ -486,22 +480,27 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
       placeActor(actor, point, area);
       const edge = cue?.kind === 'section';
       const greeting = introStage === 'greeting';
-      const available = greeting
-        ? area.right - point.x - area.size - 2 * noteGap
-        : area.right - area.minX - noteGap;
+      const noteId = activating ? 'activation' : cue?.id;
+      let available = area.right - area.minX - noteGap;
+      if (greeting) {
+        available = area.right - point.x - area.size - 2 * noteGap;
+      } else if (activating) {
+        const sideRoom = Math.max(point.x - area.minX, area.right - point.x - area.size - noteGap) - noteGap;
+        if (sideRoom >= 150) available = sideRoom;
+      }
       const width = Math.min(edge ? 205 : 244, available);
       actor.dataset.stage = edge ? 'edge' : 'detail';
       actor.style.setProperty('--minute-note-width', `${width}px`);
       const bubble = noteText && actor.querySelector('.clock-guide-note');
       if (!bubble) return;
-      const size = measureNote(actor, bubble, area, point, cue?.id);
+      const size = measureNote(actor, bubble, area, point, noteId);
       const protectedTarget = cue?.id === 'certificates' ? anchor : cue?.id === 'contact' ? cue.target : null;
       const target = greeting
         ? greetingHeading
-        : ropeHandle || highlightedLauncher || protectedTarget || (cue?.kind === 'detail' && cue.target);
+        : activationPanel || ropeHandle || highlightedLauncher || protectedTarget || (cue?.kind === 'detail' && cue.target);
       const targetRect = target?.isConnected ? target.getBoundingClientRect() : null;
       const kind = greeting ? 'greeting' : highlightedLauncher ? 'invite' : cue?.kind;
-      const placement = notePosition(area, point, size.width, size.height, targetRect, kind, cue?.id);
+      const placement = notePosition(area, point, size.width, size.height, targetRect, kind, noteId);
       actor.dataset.notePlacement = placement.side;
       actor.style.setProperty('--minute-note-x', `${placement.left - point.x}px`);
       actor.style.setProperty('--minute-note-y', `${placement.top - point.y}px`);
@@ -590,6 +589,16 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
         return;
       }
       if (introStage === 'leaving') return;
+      if (activating) {
+        const panelTop = activationPanel?.getBoundingClientRect().top ?? area.bottom;
+        const yAbovePanel = panelTop - area.size - noteGap;
+        const usePanelPosition = activationPanel && area.right - area.left < 520;
+        const button = usePanelPosition ? null : findVisibleLauncher(area);
+        const point = button ? belowTarget(area, button) : { x: area.maxX, y: usePanelPosition ? yAbovePanel : area.minY };
+        actor.dataset.guiding = 'true';
+        place(within({ x: point.x, y: Math.min(point.y, yAbovePanel) }, area));
+        return;
+      }
       if (!actor.dataset.guiding && launcher.current?.isConnected) {
         actor.dataset.guiding = 'true';
         place(belowTarget(area, launcher.current));
@@ -626,11 +635,12 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
       }
     }
 
-    const observer = new ResizeObserver(() => {
-      if (size !== actor.offsetWidth || greetingHeading) restart();
+    const observer = new ResizeObserver((entries) => {
+      if (size !== actor.offsetWidth || greetingHeading || entries.some(({ target }) => target === activationPanel)) restart();
     });
     observer.observe(actor);
     if (greetingHeading) observer.observe(greetingHeading);
+    if (activationPanel) observer.observe(activationPanel);
     const ropeObserver = ropeHandle && new MutationObserver(() => {
       if (animation || document.hidden || !actor.offsetWidth) return;
       const point = ropeDestination(visibleArea(actor));
@@ -658,6 +668,6 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
       document.removeEventListener('visibilitychange', restart);
       preference.removeEventListener('change', restart);
     };
-  }, [actorRef, visible, introStage, setIntroStage, launcher, paused, cue, noteText, contactActive]);
+  }, [actorRef, visible, introStage, setIntroStage, launcher, paused, cue, activating, noteText, contactActive]);
   useContactFlight(actorRef, editing);
 }

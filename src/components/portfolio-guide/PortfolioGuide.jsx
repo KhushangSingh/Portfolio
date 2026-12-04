@@ -5,7 +5,6 @@ import { OTAKU_CIRCLE_CASE_STUDY } from '../../constants/otakuCircle';
 import { answerQuestion, tourStops, welcome } from './guideContent';
 import { ClockPortrait } from './MinuteChatButton';
 import ClockActorPortrait from './ClockActorPortrait';
-import ClockMascot from './ClockMascot';
 import { lines } from './minuteNarration';
 import { mascotName } from './mascotIdentity';
 import { useMinuteVoice } from './minuteVoice';
@@ -26,6 +25,7 @@ const introSequence = {
   invite: { next: 'leaving', delay: 5800 },
   leaving: { next: 'done', delay: projectionDuration.exit },
 };
+const introGestureEvents = ['click', 'pointerup', 'touchend', 'keydown'];
 const mascotTransitions = {
   entering: { next: 'active', delay: projectionDuration.enter },
   leaving: { next: 'stopped', delay: projectionDuration.exit },
@@ -33,7 +33,7 @@ const mascotTransitions = {
 const interruption = { clip: 'hurry', text: lines.hurry };
 const anchoredDetails = new Set(['lamp', 'studioBooks', 'credentials', 'certificates']);
 const contactField = '#contact form :is(input:not([type="hidden"]), textarea, select, #contact-inquiry-type):not(:disabled)';
-const COOLDOWN_MS = 25_000;
+const COOLDOWN_MS = 15_000;
 
 function scrollToDestination(href, moveFocus, progress, onArrival) {
   const target = document.getElementById(href.split('#')[1]);
@@ -71,12 +71,12 @@ export default function PortfolioGuide() {
   const [studioControlsOpen, setStudioControlsOpen] = useState(false);
   const [actorHovered, setActorHovered] = useState(false);
   const [actorFocused, setActorFocused] = useState(false);
-  const [useMascotSprites, setUseMascotSprites] = useState(false);
   const [hasUserGesture, setHasUserGesture] = useState(() => Boolean(navigator.userActivation?.hasBeenActive));
   const [mascot, setMascot] = useState('waiting');
   const [introStage, setIntroStage] = useState('waiting');
   const [reaction, setReaction] = useState(null);
   const [contactEditing, setContactEditing] = useState(null);
+  const [contactSent, setContactSent] = useState(false);
   const contactInteraction = useRef({ hasInteracted: false, lastInteractionTime: 0 });
   const { enabled: voiceEnabled, setVoiceEnabled, playing, speak, stop: stopSpeaking, readViseme } = useMinuteVoice();
   const launcher = useRef(null);
@@ -112,11 +112,14 @@ export default function PortfolioGuide() {
   const activation = reaction === activationNote ? activationNote : null;
   const cue = useMinuteNarration(path,
     !guideActive || isOpen || isLoading || studioControlsOpen || Boolean(editing || activation),
-    changeTopic, reaction?.id === 'bow');
-  const note = isOpen || studioControlsOpen || editing ? null : introNote || (guideActive ? reaction || cue : null);
-  const dialogue = tourActive ? (arrivedAtStop ? stop : null) : activation || note;
+    changeTopic, reaction?.id === 'bow', contactSent);
+  const note = studioControlsOpen || editing
+    ? null
+    : activation || (!isOpen ? introNote || (guideActive ? reaction || cue : null) : null);
+  const dialogue = tourActive ? (arrivedAtStop ? stop : null) : note;
+  const introDialogue = dialogue === introNote ? introNote : null;
   const animateMouth = Boolean(dialogue && playing === dialogue.id);
-  const faceScreen = Boolean(introNote || activation || mascot === 'entering' || (isOpen && !tourActive));
+  const floatingIdle = mascot === 'active' && !dialogue && !isOpen && !editing && !studioControlsOpen;
 
   useMascotFlight(actor, {
     visible: actorVisible,
@@ -125,9 +128,19 @@ export default function PortfolioGuide() {
     launcher,
     paused: !editing && (studioControlsOpen || (!tourActive && (isOpen || actorHovered || actorFocused))),
     cue: tourActive ? (arrivedAtStop ? tourCue : null) : editing || reaction ? null : cue,
+    activating: Boolean(activation),
     noteText: note?.text,
     editing,
   });
+
+  useEffect(() => {
+    function markContactSent() {
+      setContactSent(true);
+      setContactEditing(null);
+    }
+    window.addEventListener('portfolio-contact-sent', markContactSent);
+    return () => window.removeEventListener('portfolio-contact-sent', markContactSent);
+  }, []);
 
   useEffect(() => {
     if (!followsContact) return;
@@ -173,14 +186,12 @@ export default function PortfolioGuide() {
     document.addEventListener('pointerdown', trackPointer);
     document.addEventListener('focusin', trackField);
     document.addEventListener('focusout', leaveForm);
-    form?.addEventListener('submit', clearEditing);
     return () => {
       cancelAnimationFrame(blurFrame);
       document.removeEventListener('click', trackField);
       document.removeEventListener('pointerdown', trackPointer);
       document.removeEventListener('focusin', trackField);
       document.removeEventListener('focusout', leaveForm);
-      form?.removeEventListener('submit', clearEditing);
       clearEditing();
     };
   }, [followsContact]);
@@ -193,7 +204,7 @@ export default function PortfolioGuide() {
 
   useEffect(() => {
     if (isOpen && !tourActive && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, isOpen, tourActive, activation]);
+  }, [messages, isOpen, tourActive]);
 
   useEffect(() => {
     const current = pendingScroll.current;
@@ -213,11 +224,55 @@ export default function PortfolioGuide() {
   useEffect(() => {
     const step = introSequence[introStage];
     if (!heroLanding || guideActive || isLoading || studioControlsOpen || !step) return;
-    const timeout = setTimeout(() => {
-      setIntroStage(introStage === 'waiting' && window.scrollY > 72 ? 'done' : step.next);
-    }, step.delay);
-    return () => clearTimeout(timeout);
-  }, [guideActive, heroLanding, introStage, isLoading, studioControlsOpen]);
+    function advance() {
+      setIntroStage((current) => {
+        if (current !== introStage) return current;
+        return current === 'waiting' && window.scrollY > 72 ? 'done' : step.next;
+      });
+    }
+    if (!introDialogue || !voiceEnabled) {
+      const timeout = setTimeout(advance, step.delay);
+      return () => clearTimeout(timeout);
+    }
+
+    const captionUntil = performance.now() + step.delay;
+    let timeout;
+    function showCaption() {
+      clearTimeout(timeout);
+      timeout = setTimeout(advance, Math.max(200, captionUntil - performance.now()));
+    }
+    function removeGestureRetry() {
+      for (const event of introGestureEvents) document.removeEventListener(event, retryOnGesture, true);
+    }
+    function onComplete(result) {
+      if (result === 'blocked') {
+        for (const event of introGestureEvents) document.addEventListener(event, retryOnGesture, true);
+      }
+      showCaption();
+    }
+    function narrate() {
+      clearTimeout(timeout);
+      removeGestureRetry();
+      if (document.hidden || document.querySelector('[aria-modal="true"]')) showCaption();
+      else speak(introDialogue.text, introDialogue.id, introDialogue.id, undefined, onComplete);
+    }
+    function retryOnGesture(event) {
+      if (!event.isTrusted) return;
+      setHasUserGesture(true);
+      narrate();
+    }
+    function onVisibility() {
+      if (document.hidden) showCaption();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    timeout = setTimeout(narrate, introStage === 'greeting' ? projectionDuration.enter - 80 : 180);
+    return () => {
+      clearTimeout(timeout);
+      removeGestureRetry();
+      document.removeEventListener('visibilitychange', onVisibility);
+      stopSpeaking();
+    };
+  }, [guideActive, heroLanding, introDialogue, introStage, isLoading, speak, stopSpeaking, studioControlsOpen, voiceEnabled]);
 
   useEffect(() => {
     const transition = mascotTransitions[mascot];
@@ -238,7 +293,7 @@ export default function PortfolioGuide() {
   }, [hasUserGesture]);
 
   useEffect(() => {
-    if (!dialogue || isLoading || !voiceEnabled || !hasUserGesture) return;
+    if (!dialogue || introDialogue || isLoading || !voiceEnabled || !hasUserGesture) return;
     let startSpeech;
     function narrate() {
       if (document.hidden || document.querySelector('[aria-modal="true"]')) return;
@@ -248,14 +303,13 @@ export default function PortfolioGuide() {
       }
       speak(dialogue.text, dialogue.id, dialogue.id, dialogue.interrupted ? interruption : undefined);
     }
-    const isEntrance = dialogue === introNotes.greeting || dialogue === activationNote;
-    const delay = isEntrance ? projectionDuration.enter - 80 : dialogue.kind !== 'detail' ? 180 : 0;
+    const delay = dialogue === activationNote ? projectionDuration.enter - 80 : dialogue.kind !== 'detail' ? 180 : 0;
     startSpeech = setTimeout(narrate, delay);
     return () => {
       clearTimeout(startSpeech);
       stopSpeaking();
     };
-  }, [hasUserGesture, dialogue, isLoading, speak, stopSpeaking, voiceEnabled]);
+  }, [hasUserGesture, dialogue, introDialogue, isLoading, speak, stopSpeaking, voiceEnabled]);
 
   useEffect(() => {
     const openMonitor = () => setStudioControlsOpen(true);
@@ -321,8 +375,8 @@ export default function PortfolioGuide() {
     const now = event.timeStamp;
     const count = now - taps.current.last < 1500 ? taps.current.count + 1 : 1;
     taps.current = { count, last: now };
-    const id = count === 1 ? 'shy' : count < 4 ? 'ticklish' : 'grumpy';
-    react(id, 1800);
+    const id = count === 1 ? 'ouch' : count < 4 ? 'ticklish' : 'grumpy';
+    react(id === 'ouch' ? 'grumpy' : id, 1800);
     setReaction({ id, text: lines[id] });
     clearTimeout(reactionTimer.current);
     reactionTimer.current = setTimeout(() => setReaction(null), 2800);
@@ -428,7 +482,7 @@ export default function PortfolioGuide() {
   const storyPose = note?.kind === 'detail' ? 'present' : 'speaking';
   const currentPose = editing ? 'idle' : introNote?.pose || (mascot === 'entering' ? 'wave' : pose !== 'idle' ? pose
     : listening ? 'listen' : playing !== null || note?.kind === 'section' ? storyPose
-      : actorHovered && !faceScreen ? 'peek' : note?.kind === 'detail' ? 'point' : 'idle');
+      : actorHovered && !floatingIdle && !isOpen ? 'peek' : note?.kind === 'detail' ? 'point' : 'idle');
   const projection = mascot === 'entering' || inIntro && introStage === 'greeting' ? 'enter'
     : mascot === 'leaving' || inIntro && introStage === 'leaving' ? 'exit' : undefined;
 
@@ -442,6 +496,7 @@ export default function PortfolioGuide() {
         data-intro-stage={inIntro ? introStage : undefined}
         data-projection={projection}
         data-contact-editing={editing ? '' : undefined}
+        data-idle-floating={floatingIdle || undefined}
         style={projection ? { '--minute-projection-time': `${projectionDuration[projection]}ms` } : undefined}
       >
         {actorVisible && (
@@ -458,16 +513,13 @@ export default function PortfolioGuide() {
               onClick={reactToTap}
             >
               <span className="clock-guide-float">
-                <span className="minute-appearance-body">
-                  <span className="clock-guide-model">
-                    <span className="minute-pirouette">
-                      <span className="minute-pirouette-turn">
-                        <span className="minute-clock-case" aria-hidden="true">
-                          <span /><span /><span /><span /><span /><span />
-                        </span>
-                        <ClockActorPortrait pose={currentPose} animate={animateMouth} readViseme={readViseme} useSprites={useMascotSprites} />
+                <span className="clock-guide-model">
+                  <span className="minute-pirouette">
+                    <span className="minute-pirouette-turn">
+                      <span className="minute-clock-case" aria-hidden="true">
+                        <span /><span /><span /><span /><span /><span />
                       </span>
-                      <ClockMascot pose={currentPose} animateMouth={animateMouth} faceScreen={faceScreen} readViseme={readViseme} onFallback={setUseMascotSprites} />
+                      <ClockActorPortrait pose={currentPose} animate={animateMouth} readViseme={readViseme} watchCursor={floatingIdle} />
                     </span>
                   </span>
                 </span>
@@ -544,11 +596,6 @@ export default function PortfolioGuide() {
                   )}
                 </div>
               ))}
-              {activation && (
-                <div className="clock-guide-exchange">
-                  <p className="clock-guide-reply"><span className="sr-only">{mascotName} said </span>{activation.text}</p>
-                </div>
-              )}
             </div>
             <div className="clock-guide-entry">
               {messages.length === 1 && (

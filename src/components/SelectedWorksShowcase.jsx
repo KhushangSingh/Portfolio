@@ -1,36 +1,26 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
-import { portfolioProjects } from '../constants/data';
+import { featuredProjects } from '../constants/data';
 import ProjectMockup from './ProjectMockup';
 
-// Featured live projects.
-const TOP_PROJECTS = [
-  {
-    id: 1,
-    rawId: 1,
-    title: "OtakuCircle",
+const featuredDetails = {
+  1: {
     subtitle: "Community & Anime Discovery · Full Stack SaaS",
     desc: "A full social platform for anime enthusiasts to browse, review and track their journey with friends. Designed an immersive obsidian dark UI with frosted glassmorphism, smart search by scenario and AI vibe-based recommendation architecture.",
   },
-  {
-    id: 4,
-    rawId: 4,
-    title: "ClanForge",
+  201: {
+    subtitle: "UX Research · Heuristic Evaluation",
+  },
+  4: {
     subtitle: "Team Discovery · Community Events",
     desc: "Browse clans for hackathons, sports, gaming and other activities. Request to join an existing clan or start one and review applications as a host.",
   },
-  {
-    id: 3,
-    rawId: 3,
-    title: "Ledgerly",
-    subtitle: "High-Speed Resource Library · Asset Vault",
-    desc: "A centralized digital library built to eliminate the chaos of scattered bookmarks. Provides a structured environment where developers and designers can discover curated domain-specific tools and maintain personalized repositories for instant access.",
-  }
-].map(project => {
-  const details = portfolioProjects.find(({ id }) => id === project.rawId);
-  return { ...project, image: details?.image, previewVideo: details?.previewVideo };
-});
+};
+const TOP_PROJECTS = featuredProjects.map((project) => ({
+  ...project,
+  ...featuredDetails[project.id],
+}));
 
 export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled = true }) {
   const { isDark } = useTheme();
@@ -92,15 +82,6 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
       }
     };
   }, []);
-
-  // Open the case study for the featured project.
-  const handleOpenCaseStudy = (rawId) => {
-    if (!onProjectClick) return;
-    const matched = portfolioProjects.find(({ id }) => id === rawId);
-    if (matched) {
-      onProjectClick(matched);
-    }
-  };
 
   /* -------------------------------------------------------------
      1. ORANGE CONTAINER MORPH CYCLE:
@@ -260,11 +241,11 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                   <ProjectHorizontalCard
                     project={TOP_PROJECTS[0]}
                     previewActive={previewsEnabled && activeCard === 0}
-                    onOpenCaseStudy={handleOpenCaseStudy}
+                    onOpenCaseStudy={onProjectClick}
                   />
                 </div>
 
-                {/* CARD 2: CLANFORGE (Moves in from below - same dimensions & alignment) */}
+                {/* CARD 2: McDelivery */}
                 <div
                   className="absolute inset-x-3 sm:inset-x-6 md:inset-x-8 will-change-transform"
                   style={{
@@ -278,11 +259,11 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                   <ProjectHorizontalCard
                     project={TOP_PROJECTS[1]}
                     previewActive={previewsEnabled && activeCard === 1}
-                    onOpenCaseStudy={handleOpenCaseStudy}
+                    onOpenCaseStudy={onProjectClick}
                   />
                 </div>
 
-                {/* CARD 3: LEDGERLY (Moves in from below - same dimensions & alignment) */}
+                {/* CARD 3: ClanForge */}
                 <div
                   className="absolute inset-x-3 sm:inset-x-6 md:inset-x-8 will-change-transform"
                   style={{
@@ -296,7 +277,7 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                   <ProjectHorizontalCard
                     project={TOP_PROJECTS[2]}
                     previewActive={previewsEnabled && activeCard === 2}
-                    onOpenCaseStudy={handleOpenCaseStudy}
+                    onOpenCaseStudy={onProjectClick}
                   />
                 </div>
 
@@ -350,7 +331,7 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
           <div className="border-t border-neutral-300/80 pt-2.5 sm:pt-3">
             <button
               type="button"
-              onClick={() => onOpenCaseStudy(project.rawId)}
+              onClick={() => onOpenCaseStudy?.(project)}
               className="group inline-flex min-h-11 items-center gap-2.5 rounded-md px-2 text-base font-bold text-[#9e3109] transition-colors hover:bg-[#ff5e1a]/10 sm:text-lg md:text-xl"
             >
               View details

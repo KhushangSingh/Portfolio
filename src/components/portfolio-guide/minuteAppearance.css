@@ -53,7 +53,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, #e87036 0 66%, #a84221 67% 89%, #552718 90%);
+  background: radial-gradient(circle at 42% 34%, #ff9148, #ff681f 67%, #dc4f14 77%, #a94019 90%, #542615 96%);
   transform: rotateY(180deg) translateZ(calc(var(--minute-rim-depth) / 2));
   backface-visibility: hidden;
 }
