@@ -2,7 +2,7 @@
   --story-bubble-background: #392d39;
   --story-bubble-ink: #fff6f7;
   --story-bubble-speaker: #f7adb9;
-  scroll-margin-top: var(--oc-header-offset);
+  scroll-margin-top: var(--case-header-offset);
 }
 .oc-case[data-theme="light"] .oc-story {
   --story-bubble-background: #fffaf6;
@@ -14,7 +14,7 @@
 .oc-story-visual {
   --story-headroom: clamp(5.25rem, 10cqw, 6rem);
   --story-floor: .75rem;
-  --story-art-height: min(36rem, 67cqw, max(7rem, calc(100svh - var(--oc-header-offset) - var(--story-headroom) - 1.75rem)));
+  --story-art-height: min(36rem, 67cqw, max(7rem, calc(100svh - var(--case-header-offset) - var(--story-headroom) - 1.75rem)));
   position: relative;
   isolation: isolate;
   block-size: calc(var(--story-art-height) + var(--story-headroom) + var(--story-floor));

@@ -3,6 +3,7 @@ import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { featuredProjects } from '../constants/data';
 import ProjectMockup from './ProjectMockup';
+import { featuredProjectLines } from './portfolio-guide/minuteNarration';
 
 const featuredDetails = {
   1: {
@@ -331,6 +332,7 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
           <div className="border-t border-neutral-300/80 pt-2.5 sm:pt-3">
             <button
               type="button"
+              data-minute-detail={featuredProjectLines[project.id]}
               onClick={() => onOpenCaseStudy?.(project)}
               className="group inline-flex min-h-11 items-center gap-2.5 rounded-md px-2 text-base font-bold text-[#9e3109] transition-colors hover:bg-[#ff5e1a]/10 sm:text-lg md:text-xl"
             >
@@ -346,7 +348,6 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
 
         <div className="flex w-full min-w-0 items-center justify-center md:w-[54%] lg:w-[56%]">
           <ProjectMockup
-            variant="xdr"
             src={project.image}
             alt={`${project.title} interface preview`}
             videoSrc={project.previewVideo}

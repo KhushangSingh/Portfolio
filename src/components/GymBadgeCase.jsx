@@ -6,19 +6,35 @@ import { motion as Motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import './gymBadgeCase.css';
 
-// ==========================================
-// BESPOKE 18 COLLECTOR ENAMEL PINS
-// Tool marks set into enamel lapel pins.
-// Polished chrome/silver rims, cloisonné hard enamel fills and contact shadows.
-// ==========================================
-const EnamelPin = ({ id, brand, name, isHovered, isClicked, onHoverStart, onHoverEnd, onClick }) => {
+const badgeRows = [
+  [
+    { brand: 'figma', name: 'Figma', work: 'UI design and interactive prototypes' },
+    { brand: 'photoshop', name: 'Adobe Photoshop', work: 'Image editing and visual studies' },
+    { brand: 'illustrator', name: 'Adobe Illustrator', work: 'Vector artwork and brand assets' },
+    { brand: 'motion', name: 'Framer Motion', work: 'Spring animations and layout transitions' },
+  ],
+  [
+    { brand: 'react', name: 'React', work: 'Interactive web interfaces' },
+    { brand: 'tailwind', name: 'Tailwind CSS', work: 'Responsive styling and design tokens' },
+    { brand: 'threejs', name: 'Three.js', work: 'Interactive 3D scenes' },
+    { brand: 'express', name: 'Express', work: 'Ledgerly’s save and search API' },
+  ],
+  [
+    { brand: 'openai', name: 'OpenAI', work: 'AI-assisted exploration and prototyping' },
+    { brand: 'vscode', name: 'VS Code', work: 'Editing project code' },
+    { brand: 'git', name: 'Git', work: 'Version control and releases' },
+    { brand: 'vitejs', name: 'Vite', work: 'Portfolio development and builds' },
+  ],
+];
+
+const EnamelPin = ({ brand, name, isHovered, isClicked, onHoverStart, onHoverEnd, onClick }) => {
   const active = isHovered || isClicked;
 
   return (
     <button
       type="button"
       aria-label={name}
-      data-badge-id={id}
+      data-badge-id={brand}
       className="relative flex items-center justify-center cursor-pointer select-none"
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
@@ -46,11 +62,7 @@ const EnamelPin = ({ id, brand, name, isHovered, isClicked, onHoverStart, onHove
 
         {/* Enameled Lapel Pin Artwork */}
         <span className="badge-case-pin relative z-10 flex items-center justify-center">
-          {brand ? (
-            <BrandMark brand={brand} className="badge-case-pin-mark" />
-          ) : (
-            <span className="px-1 text-center text-[8px] font-semibold leading-tight text-neutral-900">{name}</span>
-          )}
+          <BrandMark brand={brand} className="badge-case-pin-mark" />
         </span>
       </Motion.span>
     </button>
@@ -61,7 +73,7 @@ function BadgeTooltip({ badge, caseRef, isDark }) {
   const tooltipRef = useRef(null);
 
   useLayoutEffect(() => {
-    const anchor = caseRef.current.querySelector(`[data-badge-id="${badge.id}"]`);
+    const anchor = caseRef.current.querySelector(`[data-badge-id="${badge.brand}"]`);
     const tooltip = tooltipRef.current;
     let frame;
     const place = () => {
@@ -76,7 +88,7 @@ function BadgeTooltip({ badge, caseRef, isDark }) {
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [badge.id, caseRef]);
+  }, [badge.brand, caseRef]);
 
   return createPortal(
     <div ref={tooltipRef} className={`badge-case-tooltip${isDark ? ' badge-case-tooltip--night' : ''}`} role="tooltip">
@@ -227,36 +239,8 @@ export const GymBadgeCase = () => {
     setIsOpen(prev => !prev);
   };
 
-  // 18 Badges in the exact 5 - 6 - 7 row distribution matching reference images
-  const row1Badges = [
-    { id: 'figma', brand: 'figma', name: 'Figma', work: 'UI Systems & Multi-Brand Libraries' },
-    { id: 'creative-cloud', name: 'Adobe Creative Cloud', work: 'Vector Design & Asset Production' },
-    { id: 'adobe', name: 'Adobe Suite', work: 'Visual Design & Layout Production' },
-    { id: 'react', brand: 'react', name: 'React 19', work: 'Web Apps & State Architecture' },
-    { id: 'tailwind', brand: 'tailwind', name: 'Tailwind CSS', work: 'Design Tokens & Utility Styling' }
-  ];
-
-  const row2Badges = [
-    { id: 'openai', brand: 'openai', name: 'OpenAI', work: 'LLM Pipelines & Agentic Workflows' },
-    { id: 'inkscape', brand: 'inkscape', name: 'Inkscape', work: 'Vector Paths & SVG Geometry' },
-    { id: 'midjourney', name: 'Prototyping', work: 'High-Fidelity Interaction Flows' },
-    { id: 'notion', brand: 'notion', name: 'Notion', work: 'Documentation & Knowledge Systems' },
-    { id: 'framer', brand: 'motion', name: 'Framer Motion', work: 'Spring Physics & Layout Animations' },
-    { id: 'git', brand: 'git', name: 'Git & GitHub', work: 'Version Control & Releases' }
-  ];
-
-  const row3Badges = [
-    { id: 'vscode', brand: 'vscode', name: 'VS Code', work: 'Code Editing & TypeScript' },
-    { id: 'storybook', brand: 'storybook', name: 'Storybook', work: 'Component Isolation & Docs' },
-    { id: 'threejs', brand: 'threejs', name: 'Three.js', work: 'Custom Shaders & 3D Math' },
-    { id: 'design-systems', name: 'Design Systems', work: 'Component Governance & Specs' },
-    { id: 'procreate', brand: 'procreate', name: 'Procreate', work: 'Digital Art & Storyboards' },
-    { id: 'sketch', brand: 'sketch', name: 'Sketch', work: 'Vector Design & Tokens' },
-    { id: 'webgl', brand: 'webgl', name: 'WebGL & GLSL', work: 'GPU Shaders & Graphics Engines' }
-  ];
-
-  const activeBadge = [...row1Badges, ...row2Badges, ...row3Badges]
-    .find((badge) => badge.id === (hoveredBadgeId || clickedBadgeId));
+  const activeBadge = badgeRows.flat()
+    .find(({ brand }) => brand === (hoveredBadgeId || clickedBadgeId));
 
   return (
     <div
@@ -336,65 +320,25 @@ export const GymBadgeCase = () => {
           </div>
           <div className="badge-case-rim">
             <div className="badge-case-cushion flex flex-col justify-around">
-              {/* ROW 1: 5 PINS (Centered, matching photo) */}
-              <div className="relative z-20 flex justify-center items-center gap-[clamp(4px,2.1vw,23px)] w-full overflow-visible">
-                {row1Badges.map((badge) => (
-                  <EnamelPin
-                    key={badge.id}
-                    id={badge.id}
-                    brand={badge.brand}
-                    name={badge.name}
-                    isHovered={hoveredBadgeId === badge.id}
-                    isClicked={clickedBadgeId === badge.id}
-                    onHoverStart={() => setHoveredBadgeId(badge.id)}
-                    onHoverEnd={() => setHoveredBadgeId(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setClickedBadgeId(prev => prev === badge.id ? null : badge.id);
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* ROW 2: 6 PINS (Centered, matching photo) */}
-              <div className="relative z-20 flex justify-center items-center gap-[clamp(3px,1.7vw,17px)] w-full overflow-visible">
-                {row2Badges.map((badge) => (
-                  <EnamelPin
-                    key={badge.id}
-                    id={badge.id}
-                    brand={badge.brand}
-                    name={badge.name}
-                    isHovered={hoveredBadgeId === badge.id}
-                    isClicked={clickedBadgeId === badge.id}
-                    onHoverStart={() => setHoveredBadgeId(badge.id)}
-                    onHoverEnd={() => setHoveredBadgeId(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setClickedBadgeId(prev => prev === badge.id ? null : badge.id);
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* ROW 3: 7 PINS (Centered, matching photo) */}
-              <div className="relative z-20 flex justify-center items-center gap-[clamp(2px,1.2vw,13px)] w-full overflow-visible">
-                {row3Badges.map((badge) => (
-                  <EnamelPin
-                    key={badge.id}
-                    id={badge.id}
-                    brand={badge.brand}
-                    name={badge.name}
-                    isHovered={hoveredBadgeId === badge.id}
-                    isClicked={clickedBadgeId === badge.id}
-                    onHoverStart={() => setHoveredBadgeId(badge.id)}
-                    onHoverEnd={() => setHoveredBadgeId(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setClickedBadgeId(prev => prev === badge.id ? null : badge.id);
-                    }}
-                  />
-                ))}
-              </div>
+              {badgeRows.map((row) => (
+                <div key={row[0].brand} className="relative z-20 flex w-full items-center justify-center gap-[clamp(8px,3vw,29px)]">
+                  {row.map(({ brand, name }) => (
+                    <EnamelPin
+                      key={brand}
+                      brand={brand}
+                      name={name}
+                      isHovered={hoveredBadgeId === brand}
+                      isClicked={clickedBadgeId === brand}
+                      onHoverStart={() => setHoveredBadgeId(brand)}
+                      onHoverEnd={() => setHoveredBadgeId(null)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setClickedBadgeId((current) => current === brand ? null : brand);
+                      }}
+                    />
+                  ))}
+                </div>
+              ))}
 
             </div>
 

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { designData, featuredProjects } from '../constants/data';
 import { CERTIFICATES_DATA } from '../constants/credentialsData';
+import { featuredProjectLines } from './portfolio-guide/minuteNarration';
 
 const sectionHeading = 'text-xl sm:text-2xl font-bold tracking-tight';
 const projectTagBrands = {
@@ -39,7 +40,7 @@ const projectSummaries = {
 };
 
 const projects = featuredProjects.map((project) => ({ ...project, ...projectSummaries[project.id] }));
-const sliderButton = 'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-black/10 px-2.5 text-xs font-semibold transition-colors enabled:hover:border-[#ff5e1a] disabled:opacity-40 dark:border-white/10';
+const sliderButton = 'inline-flex min-h-10 items-center gap-1.5 px-2.5 text-xs font-semibold transition-colors enabled:hover:text-[#ae3600] dark:enabled:hover:text-[#ff8b56] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 function SummaryProjectSlider({ isDark }) {
   const track = useRef(null);
@@ -56,7 +57,7 @@ function SummaryProjectSlider({ isDark }) {
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-roledescription="carousel" aria-labelledby="summary-work-heading">
+    <section id="summary-featured-projects" className="flex min-w-0 flex-col gap-3" aria-roledescription="carousel" aria-labelledby="summary-work-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={sectionHeading} id="summary-work-heading">Featured Projects</h2>
         <div className="flex items-center gap-1.5">
@@ -110,7 +111,7 @@ function SummaryProjectSlider({ isDark }) {
                   </span>
                 ))}
               </div>
-              <Link to={project.caseStudy} className="mt-1 self-start text-sm font-semibold text-[#ae3600] hover:underline dark:text-[#ff8b56]">
+              <Link to={project.caseStudy} data-minute-detail={featuredProjectLines[project.id]} className="mt-1 self-start text-sm font-semibold text-[#ae3600] hover:underline dark:text-[#ff8b56]">
                 Read the {project.title} case study
               </Link>
             </div>
@@ -118,6 +119,7 @@ function SummaryProjectSlider({ isDark }) {
               <AppleBrowserMockup
                 src={project.image}
                 alt={`${project.title} interface preview`}
+                aspectRatio={project.id === 1 ? 'aspect-[16/9]' : undefined}
                 className="motion-safe:group-hover:scale-[1.015]"
               />
             </div>
@@ -139,7 +141,7 @@ export default function PortfolioSummary() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const resumeUrl = designData.about?.resumeUrl || "/images/designResume.pdf";
+  const { resumeUrl } = designData.about;
   const linkedInUrl = "https://www.linkedin.com/in/khushangsingh2004";
   const email = designData.footer?.email || "designwithkhushang@gmail.com";
 
@@ -174,7 +176,7 @@ export default function PortfolioSummary() {
         </div>
         
         {/* COMPACT IDENTITY & EXECUTIVE PROFILE */}
-        <section className="flex flex-col gap-3.5 border-b pb-6 sm:pb-8 border-black/10 dark:border-white/10">
+        <section id="summary-profile" className="flex flex-col gap-3.5 border-b pb-6 sm:pb-8 border-black/10 dark:border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
@@ -207,10 +209,6 @@ export default function PortfolioSummary() {
             <a href={linkedInUrl} target="_blank" rel="noreferrer" className="hover:text-[#ff5e1a] transition-colors">
               LinkedIn
             </a>
-            <span>·</span>
-            <Link to="/" className="hover:text-[#ff5e1a] transition-colors">
-              Interactive 3D Battlestation
-            </Link>
           </div>
         </section>
 
@@ -272,7 +270,7 @@ export default function PortfolioSummary() {
                 <li>• React 19 & Next.js Architecture</li>
                 <li>• Tailwind CSS & Token Architecture</li>
                 <li>• Framer Motion & Interactive Physics</li>
-                <li>• Three.js & WebGL 3D Math / Shaders</li>
+                <li>• Three.js & Interactive 3D</li>
                 <li>• State Management & Clean Component Governance</li>
               </ul>
             </div>
@@ -282,7 +280,6 @@ export default function PortfolioSummary() {
                 Creative Tech & Tools
               </h3>
               <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
-                <li>• Sketch & Inkscape Vector Tooling</li>
                 <li>• Adobe Creative Cloud (Illustrator, Photoshop)</li>
                 <li>• Git, GitHub & CI/CD Deployment</li>
                 <li>• LLM Integration & Agentic Product Flows</li>
@@ -294,7 +291,7 @@ export default function PortfolioSummary() {
 
         {/* 4. VERIFIED CERTIFICATIONS & EDUCATION (COMPACT SIDE-BY-SIDE GRID) */}
         <section className="flex flex-col gap-3">
-          <h2 className={sectionHeading}>Credentials & Education</h2>
+          <h2 className={sectionHeading}>Certificates & Education</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
             {/* Certifications (3 cards) */}
@@ -316,8 +313,9 @@ export default function PortfolioSummary() {
                 </div>
 
                 <div className="pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px]">
-                  <span className="text-neutral-500 truncate mr-2">
-                    {cert.issuer}
+                  <span className="mr-2 flex min-w-0 items-center gap-2 text-neutral-600 dark:text-neutral-300">
+                    <BrandMark brand={cert.issuerBrand} className="size-6 shrink-0 object-contain" />
+                    <span className="leading-tight">{cert.issuer}</span>
                   </span>
                   <a
                     href={cert.credentialUrl}

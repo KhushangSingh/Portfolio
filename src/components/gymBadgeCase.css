@@ -128,11 +128,7 @@
   box-shadow: inset 0 0 0 1px #fff9, 0 2px #a1927a, 0 4px 5px #0009;
 }
 
-.badge-case-pin-mark { width: 78%; height: 78%; }
-
-@media (max-width: 480px) {
-  .badge-case-pin > span { font-size: 6px; padding: 0 1px; }
-}
+.badge-case-pin-mark { width: 78%; height: 78%; object-fit: contain; }
 
 .badge-case-tooltip {
   position: fixed;

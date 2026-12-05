@@ -1,32 +1,21 @@
 import ProjectPreview from './ProjectPreview';
 
-export default function ProjectMockup({ src, alt, videoSrc, active, className, loading = 'lazy', variant }) {
-  if (variant === 'xdr') {
-    return (
-      <div className={`relative aspect-[645/481] ${className}`}>
-        <div className="absolute inset-[1.45%_1.09%_24.32%_1.24%] overflow-hidden bg-[#111]">
-          <ProjectPreview src={src} alt={alt} videoSrc={videoSrc} active={active} className="size-full" loading={loading} autoPlay />
-        </div>
-        <img src="/images/apple-pro-display-xdr-frame.svg" alt="" width={645} height={481}
-          className="pointer-events-none absolute inset-0 block size-full" loading={loading} decoding="async" />
-      </div>
-    );
-  }
+export default function ProjectMockup({ src, alt, videoSrc, active, className, loading = 'lazy' }) {
   return (
-    <div className={`relative aspect-[732/639] ${className}`}>
-      {/* The inset overlaps the display aperture by half a pixel to avoid seams. */}
-      <div className="absolute inset-[3.44%_3.01%_24.41%_2.87%] bg-[#111]">
-        <ProjectPreview src={src} alt={alt} videoSrc={videoSrc} active={active} className="size-full" loading={loading} autoPlay />
-      </div>
+    <div className={`relative aspect-[1456/1040] overflow-hidden ${className}`}>
+      {/* Crop the transparent padding and align the preview with the template's screen. */}
       <img
-        src="/images/project-surface-studio.svg"
+        src="/images/showcase-monitor.png"
         alt=""
-        width={732}
-        height={639}
-        className="pointer-events-none absolute inset-0 block size-full"
+        width={2000}
+        height={2000}
+        className="pointer-events-none absolute -left-[18.68%] -top-[52.88%] block h-auto w-[137.36%] max-w-none"
         loading={loading}
         decoding="async"
       />
+      <div className="absolute inset-[2.1%_1.35%_17.2%_1.42%] overflow-hidden rounded-[3px]">
+        <ProjectPreview src={src} alt={alt} videoSrc={videoSrc} active={active} className="size-full" loading={loading} autoPlay />
+      </div>
     </div>
   );
 }

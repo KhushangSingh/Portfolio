@@ -15,6 +15,7 @@ export const lines = {
   moodboard: 'This is the mood board. Explore the cards to find the sports, stories and music he comes back to.',
   studio: 'Welcome to the studio. Follow the white pins to see the different corners of the room up close.',
   contact: 'Want to work together? You can send him a note right here.',
+  contactCheer: 'Yay!',
   summary: 'Short on time? This page collects his work, skills and résumé in one place.',
   otaku: 'This is OtakuCircle. It’s a place to track anime and share recommendations with friends.',
   otakuDemo: 'Try the inbox and Smart Search here. You can test how someone finds a recommendation again.',
@@ -52,9 +53,15 @@ export const sectionLines = {
     ['#about', 'about'], ['[data-minute-certificate-deck]', 'certificates'], ['#credentials-and-stack', 'credentials'],
     ['#projects', 'projects'], ['#selected-works-section', 'work'], ['#process', 'process'], ['#hero-page', null],
   ],
-  '/summary': [['#main-content', 'summary']],
+  '/summary': [['#summary-profile', 'summary'], ['#summary-featured-projects', 'work']],
   '/work/otakucircle': [
     ['#oc-demo', 'otakuDemo'], ['#oc-research', 'otakuResearch'], ['#oc-design', 'otakuDesign'],
     ['#oc-build', 'otakuBuild'], ['#oc-validation', 'otakuValidation'], ['#oc-overview', 'otaku'],
   ],
+};
+
+export const featuredProjectLines = {
+  1: 'otaku',
+  201: 'tourMcDelivery',
+  4: 'tourClanForge',
 };

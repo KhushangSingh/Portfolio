@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { featuredProjects } from '../../constants/data';
 import { useTheme } from '../../context/ThemeContext';
 import { playSoundEffect } from '../../utils/soundEffects';
 import './caseStudyLayout.css';
@@ -19,6 +20,25 @@ export function CaseStudyBackLink({ section, className, short = false }) {
     >
       {short ? 'Back' : label}
     </Link>
+  );
+}
+
+export function RelatedCaseStudies({ current }) {
+  const heading = useId();
+  const projects = featuredProjects.filter((project) => project.caseStudy !== current).slice(0, 2);
+
+  return (
+    <nav className="case-study-related" aria-labelledby={heading}>
+      <h2 id={heading}>Explore more projects</h2>
+      <div className="case-study-related-links">
+        {projects.map(({ title, caseStudy, image }) => (
+          <div className="case-study-related-project" key={caseStudy}>
+            <img src={image} alt="" width="112" height="70" loading="lazy" decoding="async" />
+            <Link to={caseStudy} onClick={() => playSoundEffect('select')}>{title}</Link>
+          </div>
+        ))}
+      </div>
+    </nav>
   );
 }
 

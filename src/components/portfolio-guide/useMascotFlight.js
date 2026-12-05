@@ -260,6 +260,20 @@ function flightFrames(from, to, area, distance) {
   });
 }
 
+function idleDestination(area, current, pass) {
+  const width = area.maxX - area.minX;
+  const height = area.maxY - area.minY;
+  const fromLeft = current.x + area.size / 2 < area.center;
+  const columns = fromLeft ? [0.85, 0.68] : [0.15, 0.32];
+  const rows = pass % 2 === 0 ? [0.32, 0.53, 0.76] : [0.76, 0.53, 0.32];
+  const obstacles = controlRects(area);
+  return columns.flatMap((column) => rows.map((row) => ({
+    x: area.minX + column * width,
+    y: area.minY + row * height,
+  }))).find((point) => Math.hypot(point.x - current.x, point.y - current.y) >= 36
+    && clearOfControls(point, area, obstacles));
+}
+
 const contactTiming = { excited: 300, departing: 820, away: 1000, returning: 900 };
 const contactEase = 'cubic-bezier(.42, 0, .58, 1)';
 
@@ -274,7 +288,7 @@ function contactPath(from, control, to) {
   });
 }
 
-function useContactFlight(actorRef, editing) {
+function useContactFlight(actorRef, editing, onCelebrate) {
   const latest = useRef(null);
   const retarget = useRef(null);
   const lastCelebration = useRef(null);
@@ -402,6 +416,7 @@ function useContactFlight(actorRef, editing) {
           cancelMovement();
           if (!actor.dataset.placed) place(destination);
           setPhase('excited');
+          onCelebrate(request);
           timer = window.setTimeout(depart, contactTiming.excited);
           return;
         }
@@ -444,10 +459,10 @@ function useContactFlight(actorRef, editing) {
       preference.removeEventListener('change', updateMotion);
       document.removeEventListener('visibilitychange', updateMotion);
     };
-  }, [actorRef, active]);
+  }, [actorRef, active, onCelebrate]);
 }
 
-export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, launcher, paused, cue, activating, noteText, editing }) {
+export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, launcher, paused, roaming, cue, activating, noteText, editing, onCelebrate }) {
   const contactActive = Boolean(editing);
   useLayoutEffect(() => {
     const actor = actorRef.current;
@@ -464,6 +479,8 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
     const greetingHeading = introStage === 'greeting' ? document.querySelector(heroTitleSelector)?.closest('h1') : null;
     const activationPanel = activating ? actor.closest('.clock-guide').querySelector('.clock-guide-panel:not([hidden])') : null;
     let animation = null;
+    let idleTimer;
+    let idlePass = 0;
     let size = -1;
     let highlightedLauncher;
 
@@ -507,6 +524,7 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
     }
 
     function stop() {
+      clearTimeout(idleTimer);
       if (animation) {
         const current = actor.offsetWidth ? position() : null;
         animation.onfinish = null;
@@ -516,6 +534,29 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
       }
       delete actor.dataset.pose;
       delete actor.dataset.direction;
+    }
+
+    function drift() {
+      const area = visibleArea(actor);
+      const current = within(position(), area);
+      const destination = idleDestination(area, current, idlePass);
+      if (!destination) {
+        idleTimer = setTimeout(drift, 1600);
+        return;
+      }
+      const distance = Math.hypot(destination.x - current.x, destination.y - current.y);
+      animation = actor.animate(flightFrames(current, destination, area, Math.min(distance, 175)), {
+        duration: clamp(distance / 0.067, 4400, 18000),
+        easing: 'ease-in-out',
+        fill: 'forwards',
+      });
+      animation.onfinish = () => {
+        place(destination);
+        animation.cancel();
+        animation = null;
+        idlePass += 1;
+        idleTimer = setTimeout(drift, 1250);
+      };
     }
 
     function flyTo(destination, onArrival) {
@@ -602,6 +643,12 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
       if (!actor.dataset.guiding && launcher.current?.isConnected) {
         actor.dataset.guiding = 'true';
         place(belowTarget(area, launcher.current));
+        if (roaming && !paused && !preference.matches) idleTimer = setTimeout(drift, 900);
+        return;
+      }
+      if (roaming) {
+        place(actor.dataset.placed ? within(position(), area) : heroCorner(area));
+        if (!paused && !preference.matches) idleTimer = setTimeout(drift, 900);
         return;
       }
       const ropePoint = ropeDestination(area);
@@ -628,7 +675,7 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
         placeGreeting(visibleArea(actor));
       } else if (introStage === 'greeting') setIntroStage('approaching');
       else if (introStage === 'invite') pointOutLauncher(visibleArea(actor));
-      else if (!animation && anchor && !paused) {
+      else if (!animation && anchor && !paused && !roaming) {
         const area = visibleArea(actor);
         const point = anchoredPoint(area, cue.id, anchor);
         if (point) place(point);
@@ -668,6 +715,6 @@ export function useMascotFlight(actorRef, { visible, introStage, setIntroStage, 
       document.removeEventListener('visibilitychange', restart);
       preference.removeEventListener('change', restart);
     };
-  }, [actorRef, visible, introStage, setIntroStage, launcher, paused, cue, activating, noteText, contactActive]);
-  useContactFlight(actorRef, editing);
+  }, [actorRef, visible, introStage, setIntroStage, launcher, paused, roaming, cue, activating, noteText, contactActive]);
+  useContactFlight(actorRef, editing, onCelebrate);
 }

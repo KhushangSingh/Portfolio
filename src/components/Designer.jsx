@@ -5,6 +5,7 @@ import { designData, portfolioProjects } from '../constants/data';
 import { useTheme } from '../context/ThemeContext';
 import SelectedWorksShowcase from './SelectedWorksShowcase';
 import ProjectPreview from './ProjectPreview';
+import ProjectArchiveTeaser from './ProjectArchiveTeaser';
 import { playSoundEffect } from '../utils/soundEffects';
 import MoodBoardSection from './MoodBoardSection';
 import MinuteChatButton from './portfolio-guide/MinuteChatButton';
@@ -578,7 +579,7 @@ const InfoSection = ({ onCertClick }) => {
 
 const Footer = () => {
     const { isDark } = useTheme();
-    const resumeUrl = designData.about?.resumeUrl || "/images/designResume.pdf";
+    const { resumeUrl } = designData.about;
 
     const scrollToTop = () => {
         if (window.__lenis) {
@@ -795,49 +796,10 @@ const Designer = () => {
       <SelectedWorksShowcase onProjectClick={openProject} />
 
       {/* PROJECTS SECTION: Default design with button to view secondary layout */}
-      <div className="relative z-10 scroll-mt-24 pt-16 md:pt-24 pb-24" id="projects">
+      <div className={`relative z-10 scroll-mt-24${showSecondaryCatalog ? ' pt-16 pb-24 md:pt-24' : ''}`} id="projects">
         
         {!showSecondaryCatalog ? (
-          /* ==============================================================
-             DEFAULT DESIGN OF PROJECTS SECTION
-             (Clean hub / placeholder with button to view secondary layout)
-             ============================================================== */
-          <div className="max-w-[1400px] mx-auto px-6 md:px-12">
-            <div className={`relative overflow-hidden rounded-[28px] sm:rounded-[36px] p-8 sm:p-12 md:p-16 border transition-all duration-500 text-center flex flex-col items-center justify-center ${
-              isDark 
-                ? 'bg-[#0a0a0c]/80 border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)]' 
-                : 'bg-[#F8F8F5] border-black/10 shadow-sm'
-            }`}>
-              <div 
-                className="absolute inset-0 pointer-events-none opacity-20"
-                style={{
-                  background: 'radial-gradient(circle at 50% 50%, #ff5e1a 0%, transparent 65%)'
-                }}
-              />
-
-              <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-                <h2 className={`text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4 ${
-                  isDark ? 'text-white' : 'text-neutral-900'
-                }`}>
-                  Explore All Projects
-                </h2>
-
-                <p className={`text-sm sm:text-base leading-relaxed mb-8 max-w-lg ${
-                  isDark ? 'text-neutral-400' : 'text-neutral-600'
-                }`}>
-                  Browse the complete archive of shipped design systems, full-stack applications and interaction experiments.
-                </p>
-
-                {/* Button that reveals secondary design */}
-                <button
-                  onClick={() => { playSoundEffect('open'); setShowSecondaryCatalog(true); }}
-                  className="group relative inline-flex items-center gap-3 px-7 py-3.5 rounded-xl text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#ff5e1a] text-white hover:bg-[#e0480a] shadow-lg hover:shadow-[#ff5e1a]/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                >
-                  <span>View All Projects</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <ProjectArchiveTeaser onOpen={() => { playSoundEffect('open'); setShowSecondaryCatalog(true); }} />
         ) : (
           <div className="max-w-[1400px] mx-auto px-6 md:px-12">
             <div className="mb-8 flex items-center justify-between gap-4">
@@ -870,34 +832,36 @@ const Designer = () => {
             </div>
 
             <div id="project-archive-list" className="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
-              {portfolioProjects.filter((project) => project.sectionId === archiveSection).map((project) => (
-                <article key={project.id}>
-                  <Link
-                    className="group grid items-center gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] lg:gap-10"
-                    data-cursor="VIEW"
-                    to={project.caseStudy}
-                    state={{ archiveSection: project.sectionId }}
-                    onClick={() => playSoundEffect('open')}
-                  >
+              {portfolioProjects.filter((project) => project.sectionId === archiveSection).map((project, index) => {
+                const reversed = index % 2 === 1;
+                return (
+                  <article key={project.id} className={`grid items-center gap-6 py-8 sm:py-10 lg:gap-10 ${
+                    reversed ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]'
+                  }`}>
                     <div className="flex flex-col items-start gap-2">
                       <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">{project.title}</h3>
                       <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">{project.subCat}</p>
                       <p className="mt-1 text-base text-neutral-700 dark:text-neutral-300">{project.desc}</p>
-                      <span className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-black/10 px-3 text-xs font-semibold transition-colors group-hover:border-[#ff4d00] group-hover:bg-[#ff4d00] group-hover:text-white dark:border-white/10">
+                      <Link
+                        className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-black/10 px-3 text-xs font-semibold transition-colors hover:border-[#ff4d00] hover:bg-[#ff4d00] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5e1a] dark:border-white/10"
+                        to={project.caseStudy}
+                        state={{ archiveSection: project.sectionId }}
+                        onClick={() => playSoundEffect('open')}
+                      >
                         Read case study
-                      </span>
+                      </Link>
                     </div>
                     <ProjectPreview
                       src={project.image}
                       alt={`${project.title} project preview`}
                       videoSrc={project.previewVideo}
-                      className="aspect-video w-full max-h-[32rem]"
+                      className={`archive-project-preview aspect-video w-full max-h-[32rem]${reversed ? ' lg:order-first' : ''}`}
                       autoPlay
                       frameless
                     />
-                  </Link>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </div>
         )}

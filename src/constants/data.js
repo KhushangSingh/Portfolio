@@ -45,7 +45,7 @@ export const designData = {
   about: {
     title: "About Me",
     description: "Hey, glad you're here. If you're building a product that needs to feel **thoughtful**, **fast** and engineered with **real craft** rather than generic templates, this is where we connect.\n\nI don't just hand off static **Figma frames** and hope for the best. I build **scalable design systems**, obsess over **user friction** and write the **production React code** that brings complex software to life.",
-    resumeUrl: "/images/designResume.pdf",
+    resumeUrl: "/images/Khushang%20Singh%20-%20Resume.pdf",
     portraitUrl: "/images/orange_geometric_portrait.svg",
     portraitPngUrl: "/images/orange_geometric_portrait.png",
     portraitDarkUrl: "/images/neon_thermal_portrait.webp",
@@ -177,7 +177,7 @@ export const designData = {
           image: "/images/glasio_cover.jpg",
           desc: "A dark-mode glassmorphic design system and React component library built with accessibility-first tokens and fluid micro-interactions.",
           longDesc: "Glasio UI bridges Figma design tokens with production code. Features a 60-30-10 dark canvas hierarchy, 8pt spatial grid, WCAG 2.1 AA compliant contrast ratios, accessible form controls and hardware-accelerated Framer Motion interactions.",
-          tools: "Figma, React, Tailwind CSS, Storybook, Framer Motion",
+          tools: "Figma, React, Tailwind CSS, Framer Motion",
           timeline: "4 Weeks",
           tags: ["Design Systems", "Component Libraries", "Design Engineering"],
           gallery: ["/images/glasio_cover.jpg"]
@@ -207,6 +207,7 @@ export const designData = {
           subCat: "Frontend Development",
           role: "Frontend & UX Engineer",
           image: "/images/case-studies/ledgerly/landing.webp",
+          archiveImage: "/images/case-studies/ledgerly/link-hub.webp",
           desc: "High-performance frontend architecture featuring optimistic state caching, responsive glass grid views and quick-save APIs.",
           longDesc: "Built with React and Tailwind CSS, focusing on micro-interactions, low-latency search filtering and seamless desktop-to-mobile drawer transitions.",
           tools: "React, Framer Motion, Tailwind CSS, Express",

@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
-import { OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_PREVIEW_VIDEO } from '../../constants/otakuCircle';
+import { OTAKU_CIRCLE_CASE_STUDY, OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_PREVIEW_VIDEO, OTAKU_CIRCLE_TIMELINE } from '../../constants/otakuCircle';
 import BrandMark from '../BrandMark';
 import ProjectPreview from '../ProjectPreview';
-import CaseStudyLayout, { CaseStudyBackLink } from '../case-study/CaseStudyLayout';
+import CaseStudyLayout, { CaseStudyBackLink, RelatedCaseStudies } from '../case-study/CaseStudyLayout';
 import OtakuCircleDemo from './OtakuCircleDemo';
 import ResearchCount from './ResearchCount';
-import { GroupedNotesCase, MovieNightEnding, ProjectVideoCase, RemoteSearch } from './MovieNight';
+import { MovieNightEnding, RemoteSearch } from './MovieNight';
 import { movieNightRecommendation } from './demoData';
 import OtakuCircleResearch from './OtakuCircleResearch';
 import RecommendationStory from './RecommendationStory';
@@ -68,13 +68,9 @@ function ProductCapture({ file, alt, caption, hero = false, videoSrc }) {
           fetchPriority={hero ? 'high' : undefined}
         />
       ) : (
-        <a href={source} target="_blank" rel="noreferrer" aria-label={`View the full ${caption} image in a new tab`}>
-          <img src={source} alt={alt} width="1440" height="900" loading={hero ? 'eager' : 'lazy'} decoding="async" />
-        </a>
+        <img src={source} alt={alt} width="1440" height="900" loading={hero ? 'eager' : 'lazy'} decoding="async" />
       )}
-      <figcaption>
-        {videoSrc ? <a href={source} target="_blank" rel="noreferrer" className="underline underline-offset-4">{caption}</a> : caption}
-      </figcaption>
+      <figcaption>{caption}</figcaption>
     </figure>
   );
 }
@@ -130,7 +126,7 @@ export default function OtakuCircleCaseStudy() {
     if (typeof IntersectionObserver !== 'function') return;
 
     const caseStudy = caseRef.current;
-    const targets = new Set(caseStudy.querySelectorAll('[data-case-motion]'));
+    const targets = caseStudy.querySelectorAll('[data-case-motion]');
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const above = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0);
@@ -145,24 +141,7 @@ export default function OtakuCircleCaseStudy() {
 
     targets.forEach(observe);
 
-    const comparison = caseStudy.querySelector('.oc-comparison');
-    // Changing topics replaces the comparison cards. The rest of the page keeps its state.
-    const comparisonChanges = new MutationObserver(() => {
-      for (const target of targets) {
-        if (caseStudy.contains(target)) continue;
-        observer.unobserve(target);
-        targets.delete(target);
-      }
-      for (const target of comparison.querySelectorAll('[data-case-box]')) {
-        if (targets.has(target)) continue;
-        targets.add(target);
-        observe(target);
-      }
-    });
-    if (comparison) comparisonChanges.observe(comparison, { childList: true });
-
     return () => {
-      comparisonChanges.disconnect();
       observer.disconnect();
       for (const target of targets) delete target.dataset.motionState;
     };
@@ -182,7 +161,12 @@ export default function OtakuCircleCaseStudy() {
                 <LiveLink className="oc-button oc-button-primary" />
               </div>
             </div>
-            <ProjectVideoCase />
+            <dl className="oc-project-facts" aria-label="Project details">
+              <div><dt>My role</dt><dd>Product design and full-stack development</dd></div>
+              <div><dt>Project credit</dt><dd>Khushang Singh</dd></div>
+              <div><dt>Timeline</dt><dd>{OTAKU_CIRCLE_TIMELINE}</dd></div>
+              <div><dt>Platform</dt><dd>Responsive web app</dd></div>
+            </dl>
             <ProductCapture hero file="landing.webp" videoSrc={OTAKU_CIRCLE_PREVIEW_VIDEO} alt="OtakuCircle landing page with the anime poster collage and discovery navigation" caption="OtakuCircle landing page" />
           </div>
         </section>
@@ -237,8 +221,10 @@ export default function OtakuCircleCaseStudy() {
               <section aria-labelledby="oc-inbox-story">
                 <h3 data-case-motion id="oc-inbox-story">Friend recommendations</h3>
                 <FeatureFlow label="Friend recommendation steps" steps={recommendationSteps} />
-                <GroupedNotesCase onOpenDemo={openRecommendationDemo} />
                 <ProductCapture file="friend-recommendations.webp" alt="OtakuCircle Friends page with the Recommendations Stream and grouped recommendations" caption="Friends and Recommendations Stream with sample titles" />
+                <button type="button" className="oc-button oc-recommendation-demo" onClick={openRecommendationDemo}>
+                  Read both notes in the demo
+                </button>
                 <RecoveryExample
                   title="Archived recommendations"
                   detail="Restore a title to bring it back to the inbox with its original notes."
@@ -251,12 +237,6 @@ export default function OtakuCircleCaseStudy() {
                 <FeatureFlow label="Smart Search steps" steps={searchSteps} />
                 <RemoteSearch onSearch={(clue) => openSearchDemo(clue, false)} onOpenDemo={(clue) => openSearchDemo(clue, true)} />
                 <ProductCapture file="smart-search.webp" alt="OtakuCircle Smart Search page with a scenario query and matching anime posters" caption="Smart Search with sample results" />
-                <RecoveryExample
-                  title="No search matches"
-                  detail="Revise the original description with a clearer scene detail."
-                  action="Try refining a search"
-                  onTry={() => tryRecovery('search')}
-                />
               </section>
               <section aria-labelledby="oc-tracker-story">
                 <h3 data-case-motion id="oc-tracker-story">Deep-Dive Tracker</h3>
@@ -329,7 +309,6 @@ export default function OtakuCircleCaseStudy() {
 
         <footer className="oc-case-footer" aria-labelledby="oc-movie-night-title">
           <div className="oc-wrap oc-movie-footer-layout">
-            <MovieNightEnding />
             <div className="oc-movie-footer-actions">
               <h2 id="oc-movie-night-title">Movie night is on.</h2>
               <div className="oc-hero-actions">
@@ -337,6 +316,10 @@ export default function OtakuCircleCaseStudy() {
                 <CaseStudyBackLink className="oc-button" />
               </div>
             </div>
+            <MovieNightEnding />
+          </div>
+          <div className="oc-wrap">
+            <RelatedCaseStudies current={OTAKU_CIRCLE_CASE_STUDY} />
           </div>
         </footer>
     </CaseStudyLayout>

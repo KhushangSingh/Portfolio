@@ -192,7 +192,7 @@ export const caseStudyContent = {
       },
       {
         id: 'build', label: 'Build', title: 'Document states alongside the components',
-        paragraphs: ['The component approach pairs React and Tailwind with Storybook. Controls need states for focus, hover, input and disabled use across each supported surface.'],
+        paragraphs: ['The component approach pairs React with Tailwind. Controls need states for focus, hover, input and disabled use across each supported surface.'],
       },
       {
         id: 'validation', label: 'Next steps', title: 'Check readability where surfaces overlap',

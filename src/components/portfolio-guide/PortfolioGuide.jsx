@@ -10,6 +10,8 @@ import { mascotName } from './mascotIdentity';
 import { useMinuteVoice } from './minuteVoice';
 import { useMinuteNarration } from './useMinuteNarration';
 import { useMascotFlight } from './useMascotFlight';
+import { preloadMinuteClip } from './minuteClips';
+import { playSoundEffect } from '../../utils/soundEffects';
 import './portfolioGuide.css';
 
 const initialMessage = { id: 0, question: '', ...welcome };
@@ -76,6 +78,7 @@ export default function PortfolioGuide() {
   const [introStage, setIntroStage] = useState('waiting');
   const [reaction, setReaction] = useState(null);
   const [contactEditing, setContactEditing] = useState(null);
+  const [contactCheer, setContactCheer] = useState(null);
   const [contactSent, setContactSent] = useState(false);
   const contactInteraction = useRef({ hasInteracted: false, lastInteractionTime: 0 });
   const { enabled: voiceEnabled, setVoiceEnabled, playing, speak, stop: stopSpeaking, readViseme } = useMinuteVoice();
@@ -111,15 +114,21 @@ export default function PortfolioGuide() {
   }, [stopSpeaking]);
   const activation = reaction === activationNote ? activationNote : null;
   const cue = useMinuteNarration(path,
-    !guideActive || isOpen || isLoading || studioControlsOpen || Boolean(editing || activation),
+    !guideActive || isOpen || isLoading || studioControlsOpen || tourActive || Boolean(editing || activation),
     changeTopic, reaction?.id === 'bow', contactSent);
   const note = studioControlsOpen || editing
     ? null
     : activation || (!isOpen ? introNote || (guideActive ? reaction || cue : null) : null);
-  const dialogue = tourActive ? (arrivedAtStop ? stop : null) : note;
+  const cheer = editing?.celebration && contactCheer?.request === editing.celebration ? contactCheer : null;
+  const dialogue = tourActive ? (arrivedAtStop ? stop : null) : cheer || note;
   const introDialogue = dialogue === introNote ? introNote : null;
   const animateMouth = Boolean(dialogue && playing === dialogue.id);
-  const floatingIdle = mascot === 'active' && !dialogue && !isOpen && !editing && !studioControlsOpen;
+  const canSpeak = hasUserGesture || Boolean(navigator.userActivation?.hasBeenActive);
+  const floatingIdle = mascot === 'active' && !dialogue && !playing && !tourActive && !inIntro
+    && !isLoading && !isOpen && !editing && !studioControlsOpen;
+  const celebrateContact = useCallback((request) => {
+    setContactCheer({ request, id: 'contactCheer', text: lines.contactCheer });
+  }, []);
 
   useMascotFlight(actor, {
     visible: actorVisible,
@@ -127,11 +136,17 @@ export default function PortfolioGuide() {
     setIntroStage,
     launcher,
     paused: !editing && (studioControlsOpen || (!tourActive && (isOpen || actorHovered || actorFocused))),
+    roaming: floatingIdle,
     cue: tourActive ? (arrivedAtStop ? tourCue : null) : editing || reaction ? null : cue,
     activating: Boolean(activation),
     noteText: note?.text,
     editing,
+    onCelebrate: celebrateContact,
   });
+
+  useEffect(() => {
+    if (path === '/' && voiceEnabled) preloadMinuteClip('contactCheer');
+  }, [path, voiceEnabled]);
 
   useEffect(() => {
     function markContactSent() {
@@ -160,12 +175,13 @@ export default function PortfolioGuide() {
       const now = performance.now();
       const interaction = contactInteraction.current;
       const celebrate = !interaction.hasInteracted || now - interaction.lastInteractionTime >= COOLDOWN_MS;
+      const celebration = celebrate ? {} : null;
       interaction.hasInteracted = true;
       interaction.lastInteractionTime = now;
       setIntroStage('done');
       setContactEditing((current) => current?.field === field && !celebrate
         ? current
-        : { field, celebration: celebrate ? {} : current?.celebration });
+        : { field, celebration: celebration ?? current?.celebration });
     }
 
     function leaveForm(event) {
@@ -284,32 +300,38 @@ export default function PortfolioGuide() {
   useEffect(() => {
     if (hasUserGesture) return;
     const unlock = () => setHasUserGesture(true);
-    document.addEventListener('pointerup', unlock, { once: true });
-    document.addEventListener('keydown', unlock, { once: true });
+    document.addEventListener('pointerup', unlock, { once: true, capture: true });
+    document.addEventListener('keydown', unlock, { once: true, capture: true });
     return () => {
-      document.removeEventListener('pointerup', unlock);
-      document.removeEventListener('keydown', unlock);
+      document.removeEventListener('pointerup', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
     };
   }, [hasUserGesture]);
 
   useEffect(() => {
-    if (!dialogue || introDialogue || isLoading || !voiceEnabled || !hasUserGesture) return;
+    if (!dialogue || introDialogue || isLoading || !voiceEnabled || !canSpeak) return;
+    if (dialogue === cheer) {
+      if (document.hidden || document.querySelector('[aria-modal="true"]')) return;
+      playSoundEffect('celebrate');
+      speak(cheer.text, cheer.id, cheer.id);
+      return () => { stopSpeaking(); };
+    }
     let startSpeech;
     function narrate() {
       if (document.hidden || document.querySelector('[aria-modal="true"]')) return;
-      if ((dialogue.kind === 'section' || anchoredDetails.has(dialogue.id)) && actor.current?.dataset.pose === 'fly') {
+      if (dialogue.kind === 'detail' && anchoredDetails.has(dialogue.id) && actor.current?.dataset.pose === 'fly') {
         startSpeech = setTimeout(narrate, 120);
         return;
       }
       speak(dialogue.text, dialogue.id, dialogue.id, dialogue.interrupted ? interruption : undefined);
     }
-    const delay = dialogue === activationNote ? projectionDuration.enter - 80 : dialogue.kind !== 'detail' ? 180 : 0;
+    const delay = dialogue === activationNote ? projectionDuration.enter - 80 : dialogue.kind ? 0 : 180;
     startSpeech = setTimeout(narrate, delay);
     return () => {
       clearTimeout(startSpeech);
       stopSpeaking();
     };
-  }, [hasUserGesture, dialogue, introDialogue, isLoading, speak, stopSpeaking, voiceEnabled]);
+  }, [canSpeak, dialogue, cheer, introDialogue, isLoading, speak, stopSpeaking, voiceEnabled]);
 
   useEffect(() => {
     const openMonitor = () => setStudioControlsOpen(true);

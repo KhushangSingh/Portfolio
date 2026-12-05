@@ -40,6 +40,11 @@ const cues = {
     { from: 425, to: 500, length: .105, level: .13, type: 'sine' },
     { from: 630, to: 690, length: .13, level: .12, offset: .07, type: 'sine' },
   ],
+  celebrate: [
+    { from: 659, to: 659, length: .09, level: .08, type: 'sine' },
+    { from: 880, to: 880, length: .11, level: .09, offset: .045, type: 'sine' },
+    { from: 1319, to: 1180, length: .12, level: .06, offset: .09, type: 'sine' },
+  ],
 };
 
 export function playSoundEffect(cue) {

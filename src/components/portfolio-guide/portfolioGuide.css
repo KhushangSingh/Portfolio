@@ -634,9 +634,9 @@ html.lenis-scrolling .clock-guide-launcher {
 
   @keyframes clock-guide-idle {
     0%, 100% { transform: translate(0, 0) rotate(-1deg); }
-    25% { transform: translate(-11px, -9px) rotate(0deg); }
-    50% { transform: translate(0, -17px) rotate(1.5deg); }
-    75% { transform: translate(11px, -9px) rotate(0deg); }
+    25% { transform: translate(-4px, -4px) rotate(0deg); }
+    50% { transform: translate(0, -9px) rotate(1.5deg); }
+    75% { transform: translate(4px, -4px) rotate(0deg); }
   }
 
   .clock-guide-actor:not([data-projection]) .clock-actor-portrait:is([data-expression="greet"], [data-expression="wave"], [data-expression="celebrate"]) {

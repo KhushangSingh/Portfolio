@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+.archive-project-preview {
+  --archive-preview-radius: clamp(20px, 2.8vw, 36px);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--archive-preview-radius);
+}
+
+.archive-project-preview > :is(img, video) {
+  position: static;
+  grid-area: 1 / 1;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--archive-preview-radius);
+  clip-path: inset(0 round var(--archive-preview-radius));
+}
+
+.archive-project-preview[data-preview-video-visible] > img {
+  opacity: 0;
+}
+
 /* 1. FORCE THE FONT FAMILY GLOBALLY */
 @layer base {
   html {

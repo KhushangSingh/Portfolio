@@ -82,15 +82,7 @@ const comparisonViews = [
 ];
 
 const reviewedProductCount = new Set(comparisonViews.flatMap(({ products }) => products)).size;
-
-function ReviewedProductsCount({ total }) {
-  return (
-    <div data-case-motion data-case-box="left" className="oc-market-stat">
-      <ResearchCount total={total} className="oc-market-count" delay={580} />{' '}
-      <span className="oc-market-stat-label">apps and websites<br />reviewed firsthand</span>
-    </div>
-  );
-}
+const documentedProductCount = new Set(comparisonViews.flatMap(({ entries }) => entries.map(([name]) => name))).size;
 
 function SurveyBars({ answers }) {
   const chartRef = useRef(null);
@@ -133,31 +125,6 @@ function SurveyBars({ answers }) {
   );
 }
 
-function SurveyCorkboard({ answers }) {
-  const [answer, setAnswer] = useState(0);
-  const [count] = answers[answer];
-
-  return (
-    <div className="oc-survey-board">
-      <div>
-        <label htmlFor="oc-survey-answer">Pick a survey answer</label>
-        <select id="oc-survey-answer" value={answer} onChange={(event) => {
-          playSoundEffect('select');
-          setAnswer(Number(event.target.value));
-        }}>
-          {answers.map(([, label], index) => <option value={index} key={label}>{label}</option>)}
-        </select>
-        <p role="status">{count} of {surveyRespondents} respondents selected this answer.</p>
-      </div>
-      <div className="oc-survey-pins" aria-hidden="true">
-        {Array.from({ length: surveyRespondents }, (_, index) => (
-          <span className="oc-survey-pin" data-marked={index < count} key={index} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function SurveyEvidence() {
   const [view, setView] = useState(0);
 
@@ -171,52 +138,44 @@ function SurveyEvidence() {
           ))}
         </div>
       </div>
-      <SurveyCorkboard key={'corkboard-' + view} answers={surveyViews[view].answers} />
       <SurveyBars key={'bars-' + view} answers={surveyViews[view].answers} />
       <p className="oc-caption">Counts are from one survey of 14 entertainment viewers. The first three questions allowed multiple answers.</p>
     </section>
   );
 }
 
-function CompetitiveComparison({ view, onTopicChange }) {
+function CompetitiveComparison() {
   return (
     <section className="oc-comparison" aria-labelledby="oc-comparison-title">
-      <div className="oc-survey-header">
-        <h3 data-case-motion data-motion-from="left" id="oc-comparison-title" tabIndex={-1}>What worked in the flows I tested</h3>
-        <div className="oc-survey-controls" role="group" aria-label="Choose a comparison topic">
-          {comparisonViews.map(({ label }, index) => (
-            <button key={label} type="button" onClick={() => onTopicChange(index)} aria-pressed={index === view}>{label}</button>
-          ))}
+      <h3 id="oc-comparison-title">What worked in the flows I tested</h3>
+      <p className="oc-caption">Walkthrough notes for {documentedProductCount} of the {reviewedProductCount} products reviewed.</p>
+      {comparisonViews.map(({ label, entries }) => (
+        <div className="oc-comparison-group" key={label}>
+          <h4>{label}</h4>
+          <ul className="oc-comparison-list">
+            {entries.map(([name, pattern, tradeoff]) => (
+              <li key={name}>
+                <h5>{name}</h5>
+                <dl>
+                  <div><dt>What worked</dt><dd>{pattern}</dd></div>
+                  <div><dt>Where it got harder</dt><dd>{tradeoff}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-      <ul className="oc-comparison-list" key={view}>
-        {comparisonViews[view].entries.map(([name, pattern, tradeoff], index) => (
-          <li key={name} data-case-motion data-case-box={index % 2 === 0 ? "left" : "right"}>
-            <h4>{name}</h4>
-            <dl>
-              <div>
-                <dt>Useful pattern</dt>
-                <dd>{pattern}</dd>
-              </div>
-              <div>
-                <dt>Where the flow got harder</dt>
-                <dd>{tradeoff}</dd>
-              </div>
-            </dl>
-          </li>
-        ))}
-      </ul>
-      <p className="oc-caption">These observations reflect the specific workflows I tried in each product.</p>
+      ))}
+      <p className="oc-caption">The friction I saw in chats and lists helped me decide to group recommendations by title and keep each friend’s note with it.</p>
     </section>
   );
 }
 
-function ReviewedProductGroups({ onTopicChange }) {
+function ReviewedProductGroups() {
   return (
-    <ul data-case-motion data-case-box="bottom" className="oc-market-groups oc-market-shelf" aria-label="Apps reviewed by workflow">
-      {comparisonViews.map(({ label, products }, index) => (
+    <ul data-case-motion data-case-box="bottom" className="oc-market-groups" aria-label="Apps reviewed by workflow">
+      {comparisonViews.map(({ label, products }) => (
         <li key={label} className="oc-market-group">
-          <h4><a href="#oc-comparison-title" className="oc-shelf-divider" onClick={() => onTopicChange(index)}>{label}</a></h4>
+          <h4>{label}</h4>
           <ul className="oc-market-products" aria-label="Products reviewed">
             {products.map((name) => <li key={name}>{name}</li>)}
           </ul>
@@ -227,23 +186,14 @@ function ReviewedProductGroups({ onTopicChange }) {
 }
 
 export default function OtakuCircleResearch() {
-  const [comparisonView, setComparisonView] = useState(0);
-
-  function changeTopic(index) {
-    if (index !== comparisonView) playSoundEffect('select');
-    setComparisonView(index);
-  }
-
   return (
     <div className="oc-research-content">
       <section className="oc-market-scope" aria-labelledby="oc-market-title">
         <h3 data-case-motion id="oc-market-title">Competitive review</h3>
-        <ReviewedProductsCount total={reviewedProductCount} />
-        <div data-case-motion data-motion-from="right" className="oc-market-notes">
-          <p>I tried the workflows people use to share, find and track titles. The friction I saw in chats and lists helped me decide to group recommendations by title and keep each friend’s note with it.</p>
-        </div>
-        <ReviewedProductGroups onTopicChange={changeTopic} />
+        <ReviewedProductGroups />
       </section>
+
+      <CompetitiveComparison />
 
       <SurveyEvidence />
 
@@ -260,8 +210,6 @@ export default function OtakuCircleResearch() {
           </div>
         </dl>
       </section>
-
-      <CompetitiveComparison view={comparisonView} onTopicChange={changeTopic} />
 
       <section data-case-motion className="oc-phase-tools" aria-labelledby="oc-research-tools">
         <h3 id="oc-research-tools">Research tools</h3>

@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/images/designResume.pdf",
+      "destination": "/images/Khushang%20Singh%20-%20Resume.pdf",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

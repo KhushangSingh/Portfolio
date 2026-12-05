@@ -5,28 +5,19 @@ const detailSelector = '[data-minute-detail]';
 const modalSelector = '[aria-modal="true"]';
 const cueLifetime = 10_000;
 const hoverDelay = 145;
-const sectionDelay = 220;
+const sectionThreshold = .4;
+const sectionExitThreshold = .35;
+const sectionCooldown = 60_000;
 
 function detailAt(target) {
   return target instanceof Element ? target.closest(detailSelector) : null;
-}
-
-function findSection(path) {
-  const focusY = window.innerHeight * 0.43;
-  return sectionLines[path]?.map(([selector, id]) => {
-    const target = document.querySelector(selector);
-    if (!target) return null;
-    const { top, bottom, height } = target.getBoundingClientRect();
-    const distance = Math.max(top - focusY, focusY - bottom, 0);
-    if (!height || distance > window.innerHeight * 0.22) return null;
-    return { id, target, distance };
-  }).filter(Boolean).sort((a, b) => a.distance - b.distance)[0];
 }
 
 export function useMinuteNarration(path, quiet, onChange, holdSection, contactSent) {
   const [cue, setCue] = useState(null);
   const lastCue = useRef(null);
   const sectionHistory = useRef(new Map());
+  const detailHistory = useRef(new Map());
 
   useEffect(() => {
     if (!cue) return;
@@ -36,19 +27,29 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
 
   useEffect(() => {
     if (quiet) return;
+    const viewport = window.visualViewport;
     let detailTimer;
-    let sectionTimer;
+    let sectionFrame = null;
     let hoverTarget;
-    let currentSection;
+    let visibleSections = new Set();
+
+    function canAnnounceSection(id, now) {
+      return id && !(id === 'contact' && contactSent)
+        && now - (sectionHistory.current.get(`${path}:${id}`) ?? -Infinity) >= sectionCooldown;
+    }
 
     function announce(id, target, kind) {
       if (!id || !lines[id] || (id === 'contact' && contactSent) || document.hidden || document.querySelector(modalSelector)) return;
       const now = performance.now();
       const previous = lastCue.current;
       if (previous?.id === id && previous.path === path && now - previous.started < cueLifetime) return;
+      const key = `${path}:${id}`;
       if (kind === 'section') {
-        if (now - (sectionHistory.current.get(id) ?? -Infinity) < 18_000) return;
-        sectionHistory.current.set(id, now);
+        if (!canAnnounceSection(id, now)) return;
+        sectionHistory.current.set(key, now);
+      } else {
+        if (now - (detailHistory.current.get(key) ?? -Infinity) < cueLifetime) return;
+        detailHistory.current.set(key, now);
       }
 
       // Stop the old voice in the input handler before React paints the new topic.
@@ -62,28 +63,41 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
     }
 
     function scanSection() {
-      if (hoverTarget || holdSection) return;
-      const area = findSection(path);
-      if (area?.target === currentSection) return;
-      currentSection = area?.target;
-      if (area?.id) {
-        const heading = area.target.querySelector('h1,h2,h3');
-        announce(area.id, heading || area.target, 'section');
-      } else {
-        setCue((previous) => previous?.kind === 'section' ? null : previous);
+      sectionFrame = null;
+      if (holdSection || document.hidden || document.querySelector(modalSelector)) return;
+      const height = viewport?.height ?? window.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      const now = performance.now();
+      const visible = new Set();
+      let next;
+      for (const [selector, id] of sectionLines[path] ?? []) {
+        const target = document.querySelector(selector);
+        if (!target || !id) continue;
+        const bounds = target.getBoundingClientRect();
+        if (!bounds.height) continue;
+        const visibleHeight = Math.min(bounds.bottom, top + height) - Math.max(bounds.top, top);
+        // For sections taller than the screen, measure the share of the viewport they occupy.
+        const ratio = visibleHeight / Math.min(bounds.height, height);
+        const wasVisible = visibleSections.has(target);
+        if (ratio >= sectionThreshold || (wasVisible && ratio >= sectionExitThreshold)) visible.add(target);
+        if (wasVisible || ratio < sectionThreshold || !canAnnounceSection(id, now)) continue;
+        if (!next || visibleHeight > next.visibleHeight) next = { target, id, visibleHeight };
+      }
+      visibleSections = visible;
+      if (next) {
+        const heading = next.target.querySelector('h1,h2,h3');
+        announce(next.id, heading || next.target, 'section');
       }
     }
 
-    function settle() {
-      clearTimeout(sectionTimer);
-      sectionTimer = setTimeout(scanSection, sectionDelay);
+    function scheduleSectionScan() {
+      if (sectionFrame === null) sectionFrame = requestAnimationFrame(scanSection);
     }
 
     function enter(target, delay) {
       if (!target || target === hoverTarget) return;
       hoverTarget = target;
       clearTimeout(detailTimer);
-      clearTimeout(sectionTimer);
       detailTimer = setTimeout(() => announce(target.dataset.minuteDetail, target, 'detail'), delay);
     }
 
@@ -91,7 +105,6 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
       if (target !== hoverTarget || target?.contains(related)) return;
       hoverTarget = null;
       clearTimeout(detailTimer);
-      settle();
     }
 
     function pointerOver(event) {
@@ -116,31 +129,36 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
       // The pull rope handles touch directly and can consume the later click.
       if (event.type === 'pointerdown' && (event.pointerType !== 'touch' || target.dataset.minuteDetail !== 'lamp')) return;
       clearTimeout(detailTimer);
-      clearTimeout(sectionTimer);
       announce(target.dataset.minuteDetail, target, 'detail');
     }
 
     const main = document.getElementById('main-content');
-    const observer = new MutationObserver(settle);
+    const observer = new MutationObserver(scheduleSectionScan);
     if (path !== '/' && main) observer.observe(main, { childList: true, subtree: true });
-    window.addEventListener('scroll', settle, { passive: true });
-    window.addEventListener('resize', settle);
-    document.addEventListener('pointerover', pointerOver);
-    document.addEventListener('pointerout', pointerOut);
+    window.addEventListener('scroll', scheduleSectionScan, { passive: true });
+    window.addEventListener('resize', scheduleSectionScan);
+    viewport?.addEventListener('scroll', scheduleSectionScan, { passive: true });
+    viewport?.addEventListener('resize', scheduleSectionScan);
+    document.addEventListener('visibilitychange', scheduleSectionScan);
+    document.addEventListener('pointerover', pointerOver, true);
+    document.addEventListener('pointerout', pointerOut, true);
     document.addEventListener('focusin', focusIn);
     document.addEventListener('focusout', focusOut);
     document.addEventListener('pointerdown', selectDetail, true);
     document.addEventListener('click', selectDetail, true);
-    settle();
+    scheduleSectionScan();
 
     return () => {
       clearTimeout(detailTimer);
-      clearTimeout(sectionTimer);
+      cancelAnimationFrame(sectionFrame);
       observer.disconnect();
-      window.removeEventListener('scroll', settle);
-      window.removeEventListener('resize', settle);
-      document.removeEventListener('pointerover', pointerOver);
-      document.removeEventListener('pointerout', pointerOut);
+      window.removeEventListener('scroll', scheduleSectionScan);
+      window.removeEventListener('resize', scheduleSectionScan);
+      viewport?.removeEventListener('scroll', scheduleSectionScan);
+      viewport?.removeEventListener('resize', scheduleSectionScan);
+      document.removeEventListener('visibilitychange', scheduleSectionScan);
+      document.removeEventListener('pointerover', pointerOver, true);
+      document.removeEventListener('pointerout', pointerOut, true);
       document.removeEventListener('focusin', focusIn);
       document.removeEventListener('focusout', focusOut);
       document.removeEventListener('pointerdown', selectDetail, true);

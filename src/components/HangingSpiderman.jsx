@@ -79,7 +79,7 @@ export default function HangingSpiderman({ isDark, shouldDescend = false }) {
             delay: 0.9
           }}
           style={{ transformOrigin: 'top center' }}
-          className="w-[1.5px] h-9 sm:h-11 lg:h-12 bg-gradient-to-b from-white via-white/90 to-white/65 shadow-[0_0_3px_rgba(255,255,255,0.75)]"
+          className="w-[1.5px] h-7 sm:h-9 lg:h-10 bg-gradient-to-b from-white via-white/90 to-white/65 shadow-[0_0_3px_rgba(255,255,255,0.75)]"
         />
 
         {/* 3. PENDULUM SWINGING SPIDER-MAN CONTAINER */}

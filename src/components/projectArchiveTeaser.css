@@ -1,0 +1,108 @@
+.archive-teaser {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: clamp(29rem, 48vw, 36rem);
+  overflow: hidden;
+  background: #e15826;
+}
+
+.dark .archive-teaser { background-color: #a83715; }
+
+.archive-teaser::before,
+.archive-teaser::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  content: '';
+}
+
+.archive-teaser::before {
+  background-image:
+    radial-gradient(circle, rgb(86 25 11 / 35%) 0.7px, transparent 1.1px),
+    repeating-radial-gradient(ellipse at 0 100%, transparent 0 37px, rgb(255 223 181 / 22%) 38px 39px, transparent 40px 67px);
+  background-size: 7px 7px, 100% 110%;
+}
+
+.archive-teaser::after {
+  opacity: .48;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.68'/%3E%3C/svg%3E");
+}
+
+.archive-teaser-button {
+  position: relative;
+  z-index: 2;
+  min-height: 48px;
+  padding: .75rem 1.4rem;
+  border-radius: 12px;
+  color: #2d170e;
+  background: #fff1df;
+  box-shadow: 0 8px 20px rgb(32 15 9 / 24%);
+  font-weight: 800;
+}
+
+.archive-teaser-button:hover { background: #fff8f0; }
+.archive-teaser-button:focus-visible {
+  z-index: 4;
+  outline: 2px solid #fff1df;
+  outline-offset: 4px;
+}
+
+.archive-teaser-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.archive-teaser-thumbnail {
+  position: absolute;
+  top: var(--thumb-top, 50%);
+  left: var(--thumb-left, 50%);
+  width: var(--thumb-width);
+  aspect-ratio: 16 / 10;
+  translate: -50% -50%;
+  rotate: var(--thumb-turn, 0deg);
+  overflow: hidden;
+  border-radius: clamp(8px, 1.3vw, 16px);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 24%);
+}
+
+.archive-teaser-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.archive-teaser-layer[data-depth="far"] { z-index: 0; --thumb-width: clamp(6rem, 16%, 13rem); }
+.archive-teaser-layer[data-depth="middle"] { z-index: 1; --thumb-width: clamp(8rem, 22%, 18rem); }
+.archive-teaser-layer[data-depth="near"] { z-index: 3; --thumb-width: clamp(10rem, 29%, 24rem); }
+
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 9%; --thumb-top: 24%; --thumb-turn: -11deg; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: calc(50% - 4rem); --thumb-top: 46%; --thumb-turn: 9deg; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 5%; --thumb-top: 79%; --thumb-turn: -7deg; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(4) { --thumb-left: 87%; --thumb-top: 79%; --thumb-turn: 11deg; }
+
+[data-depth="middle"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 31%; --thumb-top: 18%; --thumb-turn: -7deg; }
+[data-depth="middle"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 91%; --thumb-top: 24%; --thumb-turn: 10deg; }
+[data-depth="middle"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 25%; --thumb-top: 85%; --thumb-turn: -9deg; }
+
+[data-depth="near"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 13%; --thumb-top: 54%; --thumb-turn: -8deg; }
+[data-depth="near"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 87%; --thumb-top: 53%; --thumb-turn: 8deg; }
+[data-depth="near"] .archive-teaser-thumbnail:nth-child(3) {
+  --thumb-left: calc(50% + var(--thumb-width) / 2 + clamp(2.5rem, 4.5vw, 3.75rem));
+  --thumb-top: 74%;
+  --thumb-turn: -5deg;
+}
+
+@media (max-width: 640px) {
+  .archive-teaser { min-height: 30rem; }
+  .archive-teaser-layer[data-depth="far"] { --thumb-width: 30%; }
+  .archive-teaser-layer[data-depth="middle"] { --thumb-width: 43%; }
+  .archive-teaser-layer[data-depth="near"] { --thumb-width: 54%; }
+  [data-depth="near"] .archive-teaser-thumbnail:nth-child(1) { --thumb-top: 40%; }
+  [data-depth="near"] .archive-teaser-thumbnail:nth-child(2) { --thumb-top: 68%; }
+  [data-depth="near"] .archive-teaser-thumbnail:nth-child(3) { --thumb-top: 79%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-teaser-layer { transform: none !important; }
+}

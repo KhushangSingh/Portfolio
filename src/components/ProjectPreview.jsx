@@ -51,7 +51,7 @@ export default function ProjectPreview({
   }
 
   return (
-    <div className={`relative ${frameless ? '' : 'bg-[#111]'} ${className}`}>
+    <div className={`relative ${frameless ? '' : 'bg-[#111]'} ${className}`} data-preview-video-visible={showVideo || undefined}>
       <img src={src} alt={alt} className="absolute inset-0 block size-full object-contain" loading={loading} fetchPriority={fetchPriority} decoding="async" />
       {videoSrc && (
         <>
