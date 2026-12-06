@@ -1,7 +1,8 @@
-import { OTAKU_CIRCLE_CASE_STUDY, OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_PREVIEW_VIDEO, OTAKU_CIRCLE_TIMELINE } from './otakuCircle';
+import { OTAKU_CIRCLE_ACCENT, OTAKU_CIRCLE_CASE_STUDY, OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_PREVIEW_VIDEO, OTAKU_CIRCLE_TIMELINE } from './otakuCircle';
 import { favoriteTrack } from './favoriteTrack';
 
 const LEDGERLY_PREVIEW_VIDEO = '/videos/ledgerly-preview.mp4';
+const LEDGERLY_ACCENT = '#0055ff';
 
 export const designData = {
   hero: {
@@ -82,7 +83,7 @@ export const designData = {
         {
           id: 1,
           title: "OtakuCircle",
-          accent: "#e11d48",
+          accent: OTAKU_CIRCLE_ACCENT,
           subCat: "Web Applications",
           role: "Product Designer & Full Stack Dev",
           image: "/images/otakucircle/landing.webp",
@@ -101,7 +102,7 @@ export const designData = {
           id: 3,
           title: "Ledgerly",
           caseStudy: "/work/ledgerly",
-          accent: "#0055ff",
+          accent: LEDGERLY_ACCENT,
           subCat: "Web Applications",
           role: "Product Designer & Full Stack Dev",
           desc: "A centralized digital library designed for curating and managing high-utility professional resources.",
@@ -137,6 +138,7 @@ export const designData = {
           title: "ClanForge",
           caseStudy: "/work/clanforge",
           accent: "#ff6f00",
+          accentInk: "#241307",
           subCat: "SaaS",
           role: "Product Designer & Frontend Engineer",
           desc: "Discover local hackathons, sports and other activities, then find a clan to join.",
@@ -171,22 +173,29 @@ export const designData = {
           id: 101,
           title: "Glasio UI",
           caseStudy: "/work/glasio-ui",
-          accent: "#7778ff",
+          accent: "#4bc5c9",
+          accentInk: "#071a1b",
           subCat: "Design Systems",
           role: "Design Systems Engineer",
-          image: "/images/glasio_cover.jpg",
+          image: "/images/case-studies/glasio-ui/landing.webp",
           desc: "A dark-mode glassmorphic design system and React component library built with accessibility-first tokens and fluid micro-interactions.",
           longDesc: "Glasio UI bridges Figma design tokens with production code. Features a 60-30-10 dark canvas hierarchy, 8pt spatial grid, WCAG 2.1 AA compliant contrast ratios, accessible form controls and hardware-accelerated Framer Motion interactions.",
           tools: "Figma, React, Tailwind CSS, Framer Motion",
           timeline: "4 Weeks",
           tags: ["Design Systems", "Component Libraries", "Design Engineering"],
-          gallery: ["/images/glasio_cover.jpg"]
+          gallery: [
+            "/images/case-studies/glasio-ui/landing.webp",
+            "/images/case-studies/glasio-ui/signup-form.webp",
+            "/images/case-studies/glasio-ui/footer.webp",
+            "/images/case-studies/glasio-ui/documentation.webp",
+            "/images/case-studies/glasio-ui/signup-form-code.webp"
+          ]
         },
         {
           id: 102,
           title: "OtakuCircle Design System (OS-DS)",
           caseStudy: "/work/otakucircle-design-system",
-          accent: "#e11d48",
+          accent: OTAKU_CIRCLE_ACCENT,
           subCat: "Component Libraries",
           role: "Design Engineer",
           image: "/images/otakucircle/friend-recommendations.webp",
@@ -203,7 +212,7 @@ export const designData = {
           id: 103,
           title: "Ledgerly UI Architecture",
           caseStudy: "/work/ledgerly-ui-architecture",
-          accent: "#0055ff",
+          accent: LEDGERLY_ACCENT,
           subCat: "Frontend Development",
           role: "Frontend & UX Engineer",
           image: "/images/case-studies/ledgerly/landing.webp",
@@ -229,13 +238,14 @@ export const designData = {
       projects: [
         {
           id: 201,
-          title: "McDelivery Redesign",
+          title: "McDelivery UX Redesign",
           caseStudy: "/work/mcdelivery",
-          accent: "#da291c",
+          accent: "#ffbc0d",
+          accentInk: "#271808",
           subCat: "Heuristic Evaluation",
           role: "UX Researcher & Designer",
           image: "/images/case-studies/mcdelivery/menu-redesign.webp",
-          desc: "A walkthrough of the McDelivery India ordering website and a Figma redesign of menu navigation, search and the cart.",
+          desc: "I audited McDelivery India’s desktop ordering flow and redesigned how customers browse the menu, check item details and review their cart.",
           tools: "Figma",
           timeline: "2 Weeks",
           tags: ["Heuristic Evaluation", "UX Research"]
@@ -244,7 +254,8 @@ export const designData = {
           id: 202,
           title: "Hitwicket Player Development",
           caseStudy: "/work/hitwicket",
-          accent: "#39992d",
+          accent: "#41fa35",
+          accentInk: "#102409",
           subCat: "User Flows",
           role: "UX Researcher & Designer",
           image: "/images/case-studies/hitwicket/overview.webp",
@@ -262,7 +273,8 @@ export const designData = {
           id: 301,
           title: "EV Club Website",
           caseStudy: "/work/ev-club",
-          accent: "#84ff00",
+          accent: "#7fff00",
+          accentInk: "#172407",
           subCat: "Identity",
           role: "Visual Designer",
           image: "/images/EVClubWebCover.png",
@@ -280,6 +292,7 @@ export const designData = {
           title: "Anime Key Visual Concepts",
           caseStudy: "/work/anime-key-visuals",
           accent: "#b084ff",
+          accentInk: "#201135",
           subCat: "Visual Design",
           role: "Visual & Concept Designer",
           image: "/images/keyvisuals_cover.jpg",

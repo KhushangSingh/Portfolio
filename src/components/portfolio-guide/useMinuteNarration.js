@@ -1,7 +1,8 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { lines, sectionLines } from './minuteNarration';
 
 const detailSelector = '[data-minute-detail]';
+const sectionSelector = '[data-minute-section]';
 const modalSelector = '[aria-modal="true"]';
 const cueLifetime = 10_000;
 const hoverDelay = 145;
@@ -13,15 +14,26 @@ function detailAt(target) {
   return target instanceof Element ? target.closest(detailSelector) : null;
 }
 
-export function useMinuteNarration(path, quiet, onChange, holdSection, contactSent) {
+export function useMinuteNarration({ path, hash, quiet, onChange, isSpeaking, holdSection, contactSent }) {
+  const route = path + hash;
   const [cue, setCue] = useState(null);
   const lastCue = useRef(null);
+  const previousRoute = useRef(route);
+  const interruptedAt = useRef(-Infinity);
   const sectionHistory = useRef(new Map());
   const detailHistory = useRef(new Map());
 
+  useLayoutEffect(() => {
+    if (previousRoute.current === route) return;
+    previousRoute.current = route;
+    // Record the interruption before the previous cue's audio cleanup runs.
+    if (onChange()) interruptedAt.current = performance.now();
+  }, [route, onChange]);
+
   useEffect(() => {
     if (!cue) return;
-    const dismiss = setTimeout(() => setCue(null), cueLifetime);
+    const lifetime = Math.max(cueLifetime, cue.text.length * 80 + (cue.interrupted ? 2000 : 0));
+    const dismiss = setTimeout(() => setCue(null), lifetime);
     return () => clearTimeout(dismiss);
   }, [cue]);
 
@@ -31,33 +43,23 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
     let detailTimer;
     let sectionFrame = null;
     let hoverTarget;
-    let visibleSections = new Set();
+    let visibleSection;
 
-    function canAnnounceSection(id, now) {
-      return id && !(id === 'contact' && contactSent)
-        && now - (sectionHistory.current.get(`${path}:${id}`) ?? -Infinity) >= sectionCooldown;
-    }
-
-    function announce(id, target, kind) {
-      if (!id || !lines[id] || (id === 'contact' && contactSent) || document.hidden || document.querySelector(modalSelector)) return;
+    function announce(id, target, kind, text = lines[id], clip = lines[id] ? id : undefined) {
+      if (!id || !text || (id === 'contact' && contactSent) || document.hidden || document.querySelector(modalSelector)) return;
       const now = performance.now();
       const previous = lastCue.current;
-      if (previous?.id === id && previous.path === path && now - previous.started < cueLifetime) return;
-      const key = `${path}:${id}`;
-      if (kind === 'section') {
-        if (!canAnnounceSection(id, now)) return;
-        sectionHistory.current.set(key, now);
-      } else {
-        if (now - (detailHistory.current.get(key) ?? -Infinity) < cueLifetime) return;
-        detailHistory.current.set(key, now);
-      }
+      if (previous?.id === id && previous.route === route && now - previous.started < cueLifetime) return;
+      const key = path + ':' + id;
+      const waitingForDestination = now - interruptedAt.current < cueLifetime;
+      const history = kind === 'section' ? sectionHistory.current : detailHistory.current;
+      const cooldown = kind === 'section' ? sectionCooldown : cueLifetime;
+      if (!waitingForDestination && !isSpeaking() && now - (history.get(key) ?? -Infinity) < cooldown) return;
+      history.set(key, now);
 
-      // Stop the old voice in the input handler before React paints the new topic.
       const wasSpeaking = onChange();
-      const stillReading = previous?.path === path
-        && now - previous.started < Math.max(1800, previous.text.length * 55);
-      const interrupted = kind === 'detail' && (wasSpeaking || stillReading);
-      const next = { id, text: lines[id], target, path, kind, interrupted, started: now };
+      interruptedAt.current = -Infinity;
+      const next = { id, text, clip, target, route, kind, interrupted: wasSpeaking || waitingForDestination, started: now };
       lastCue.current = next;
       setCue(next);
     }
@@ -67,27 +69,33 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
       if (holdSection || document.hidden || document.querySelector(modalSelector)) return;
       const height = viewport?.height ?? window.innerHeight;
       const top = viewport?.offsetTop ?? 0;
-      const now = performance.now();
-      const visible = new Set();
+      const anchor = !visibleSection && hash ? document.getElementById(hash.slice(1)) : null;
+      const candidates = (sectionLines[path] ?? []).map(([selector, id]) => ({ target: document.querySelector(selector), id }));
+      for (const target of document.querySelectorAll(sectionSelector)) {
+        const clip = target.dataset.minuteClip;
+        candidates.push({ target, id: clip || target.id, text: lines[clip] || target.dataset.minuteSection, clip });
+      }
       let next;
-      for (const [selector, id] of sectionLines[path] ?? []) {
-        const target = document.querySelector(selector);
-        if (!target || !id) continue;
+      for (const { target, id, text, clip } of candidates) {
+        if (!target || !id || (id === 'contact' && contactSent)) continue;
         const bounds = target.getBoundingClientRect();
         if (!bounds.height) continue;
         const visibleHeight = Math.min(bounds.bottom, top + height) - Math.max(bounds.top, top);
-        // For sections taller than the screen, measure the share of the viewport they occupy.
+        // For a long section, measure the share of the viewport it occupies.
         const ratio = visibleHeight / Math.min(bounds.height, height);
-        const wasVisible = visibleSections.has(target);
-        if (ratio >= sectionThreshold || (wasVisible && ratio >= sectionExitThreshold)) visible.add(target);
-        if (wasVisible || ratio < sectionThreshold || !canAnnounceSection(id, now)) continue;
-        if (!next || visibleHeight > next.visibleHeight) next = { target, id, visibleHeight };
+        const threshold = visibleSection === target ? sectionExitThreshold : sectionThreshold;
+        if (ratio < threshold) continue;
+        const candidate = { target, id, text, clip, visibleHeight };
+        if (anchor && target.contains(anchor)) {
+          next = candidate;
+          break;
+        }
+        if (!next || visibleHeight > next.visibleHeight) next = candidate;
       }
-      visibleSections = visible;
-      if (next) {
-        const heading = next.target.querySelector('h1,h2,h3');
-        announce(next.id, heading || next.target, 'section');
-      }
+      if (!next || next.target === visibleSection) return;
+      visibleSection = next.target;
+      const heading = next.target.querySelector('h1,h2,h3');
+      announce(next.id, heading || next.target, 'section', next.text, next.clip);
     }
 
     function scheduleSectionScan() {
@@ -129,6 +137,12 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
       // The pull rope handles touch directly and can consume the later click.
       if (event.type === 'pointerdown' && (event.pointerType !== 'touch' || target.dataset.minuteDetail !== 'lamp')) return;
       clearTimeout(detailTimer);
+      // A route change will announce the destination after it renders.
+      if (event.type === 'click') {
+        const link = target.closest('a[href]');
+        if (target.hasAttribute('data-minute-nav') || (link?.origin === window.location.origin
+          && link.target !== '_blank' && link.pathname + link.hash !== window.location.pathname + window.location.hash)) return;
+      }
       announce(target.dataset.minuteDetail, target, 'detail');
     }
 
@@ -159,12 +173,12 @@ export function useMinuteNarration(path, quiet, onChange, holdSection, contactSe
       document.removeEventListener('visibilitychange', scheduleSectionScan);
       document.removeEventListener('pointerover', pointerOver, true);
       document.removeEventListener('pointerout', pointerOut, true);
-      document.removeEventListener('focusin', focusIn);
-      document.removeEventListener('focusout', focusOut);
+      document.removeEventListener('focusin', focusIn, true);
+      document.removeEventListener('focusout', focusOut, true);
       document.removeEventListener('pointerdown', selectDetail, true);
       document.removeEventListener('click', selectDetail, true);
     };
-  }, [path, quiet, onChange, holdSection, contactSent]);
+  }, [path, hash, route, quiet, onChange, isSpeaking, holdSection, contactSent]);
 
-  return quiet || cue?.path !== path || (cue.id === 'contact' && contactSent) ? null : cue;
+  return quiet || cue?.route !== route || (cue.id === 'contact' && contactSent) ? null : cue;
 }

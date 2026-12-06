@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { designData, portfolioProjects } from '../constants/data';
+import { designData } from '../constants/data';
 import { useTheme } from '../context/ThemeContext';
 import SelectedWorksShowcase from './SelectedWorksShowcase';
-import ProjectPreview from './ProjectPreview';
 import ProjectArchiveTeaser from './ProjectArchiveTeaser';
 import { playSoundEffect } from '../utils/soundEffects';
 import MoodBoardSection from './MoodBoardSection';
@@ -742,10 +741,7 @@ const Designer = () => {
   const { isDark } = useTheme();
   const navigate = useNavigate();
   const { hash, state } = useLocation();
-  const linkedArchiveSection = designData.sections.find(({ id }) => id === state?.archiveSection);
   const [selectedCert, setSelectedCert] = useState(null);
-  const [showSecondaryCatalog, setShowSecondaryCatalog] = useState(Boolean(linkedArchiveSection));
-  const [archiveSection, setArchiveSection] = useState(linkedArchiveSection?.id ?? designData.sections[0].id);
 
   const openProject = (project) => {
     playSoundEffect('open');
@@ -795,76 +791,8 @@ const Designer = () => {
       {/* MAIN SELECTED WORKS SHOWCASE SECTION */}
       <SelectedWorksShowcase onProjectClick={openProject} />
 
-      {/* PROJECTS SECTION: Default design with button to view secondary layout */}
-      <div className={`relative z-10 scroll-mt-24${showSecondaryCatalog ? ' pt-16 pb-24 md:pt-24' : ''}`} id="projects">
-        
-        {!showSecondaryCatalog ? (
-          <ProjectArchiveTeaser onOpen={() => { playSoundEffect('open'); setShowSecondaryCatalog(true); }} />
-        ) : (
-          <div className="max-w-[1400px] mx-auto px-6 md:px-12">
-            <div className="mb-8 flex items-center justify-between gap-4">
-              <h2 className="text-3xl font-bold tracking-tight">Project archive</h2>
-              <button
-                onClick={() => { playSoundEffect('close'); setShowSecondaryCatalog(false); }}
-                className="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-black/10 dark:border-white/10 hover:border-[#ff5e1a] hover:text-[#ff5e1a] transition-colors cursor-pointer"
-              >
-                Collapse
-              </button>
-            </div>
-
-            <div role="group" aria-label="Project categories" className="mb-5 flex flex-wrap gap-2">
-              {designData.sections.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={archiveSection === id}
-                  aria-controls="project-archive-list"
-                  onClick={() => setArchiveSection(id)}
-                  className={`min-h-11 rounded-lg border px-3.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5e1a] ${
-                    archiveSection === id
-                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
-                      : 'border-black/10 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div id="project-archive-list" className="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
-              {portfolioProjects.filter((project) => project.sectionId === archiveSection).map((project, index) => {
-                const reversed = index % 2 === 1;
-                return (
-                  <article key={project.id} className={`grid items-center gap-6 py-8 sm:py-10 lg:gap-10 ${
-                    reversed ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]'
-                  }`}>
-                    <div className="flex flex-col items-start gap-2">
-                      <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">{project.title}</h3>
-                      <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">{project.subCat}</p>
-                      <p className="mt-1 text-base text-neutral-700 dark:text-neutral-300">{project.desc}</p>
-                      <Link
-                        className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-black/10 px-3 text-xs font-semibold transition-colors hover:border-[#ff4d00] hover:bg-[#ff4d00] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5e1a] dark:border-white/10"
-                        to={project.caseStudy}
-                        state={{ archiveSection: project.sectionId }}
-                        onClick={() => playSoundEffect('open')}
-                      >
-                        Read case study
-                      </Link>
-                    </div>
-                    <ProjectPreview
-                      src={project.image}
-                      alt={`${project.title} project preview`}
-                      videoSrc={project.previewVideo}
-                      className={`archive-project-preview aspect-video w-full max-h-[32rem]${reversed ? ' lg:order-first' : ''}`}
-                      autoPlay
-                      frameless
-                    />
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        )}
+      <div className="relative z-10" id="projects">
+        <ProjectArchiveTeaser />
       </div>
 
       {/* NEW INFO SECTIONS (Non-Sticky Area) */}

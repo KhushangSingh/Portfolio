@@ -1,0 +1,66 @@
+.clock-actor-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.clock-actor-portrait { --glove-left: 88%; --glove-top: 43%; }
+.clock-actor-portrait:is([data-expression="greet"], [data-expression="wave"]) { --glove-left: 88%; --glove-top: 31%; }
+.clock-actor-portrait:is([data-expression="present"], [data-expression="speaking"], [data-expression="talk"], [data-expression="point"]) { --glove-left: 85%; --glove-top: 63%; }
+.clock-actor-portrait:is([data-expression="think"], [data-expression="peek"], [data-expression="listen"]) { --glove-left: 64%; --glove-top: 47%; }
+.clock-actor-portrait:is([data-expression="celebrate"], [data-expression="happy"], [data-expression="bow"]) { --glove-left: 93%; --glove-top: 28%; }
+.clock-actor-portrait[data-expression="grumpy"] { --glove-left: 65%; --glove-top: 49%; }
+.clock-actor-portrait[data-expression="ticklish"] { --glove-left: 93%; --glove-top: 28%; }
+.clock-actor-portrait[data-expression="fly"],
+.clock-guide-actor[data-pose="fly"] .clock-actor-portrait { --glove-left: 96%; --glove-top: 45%; }
+.clock-actor-portrait[data-speaking][data-expression="idle"] { --glove-left: 85%; --glove-top: 63%; }
+
+.clock-actor-prop {
+  position: absolute;
+  left: var(--glove-left);
+  top: var(--glove-top);
+  width: 27%;
+  max-width: none;
+  height: auto;
+  transform: translate(-40%, -6%) rotate(-8deg);
+  transform-origin: 40% 6%;
+}
+
+.clock-actor-portrait[data-held="popcorn"] .clock-actor-prop {
+  width: 24%;
+  transform: translate(-25%, -72%) rotate(11deg);
+  transform-origin: 25% 72%;
+}
+
+.clock-guide-actor [data-held] .clock-actor-prop {
+  /* Keep accessories within reach of the glove and inside the guide's viewport margin. */
+  max-width: 1.75rem;
+}
+
+.clock-actor-sign {
+  position: absolute;
+  left: 50%;
+  top: 57%;
+  width: 92%;
+  padding: .4em .15em;
+  border: 2px solid #533620;
+  border-radius: .22rem;
+  background: linear-gradient(155deg, #ffe3a4, #f3bc67);
+  box-shadow: 0 .18rem 0 #8f5732, 0 .35rem .5rem #1f150838;
+  color: #352014;
+  font-size: clamp(.65rem, 1.3vw, .85rem);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-5deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clock-actor-sign { animation: clock-raise-sign .35s cubic-bezier(.18,.7,.24,1.15) both; }
+
+  @keyframes clock-raise-sign {
+    from { opacity: 0; transform: translate(-50%, 35%) scale(.68) rotate(11deg); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(-5deg); }
+  }
+}

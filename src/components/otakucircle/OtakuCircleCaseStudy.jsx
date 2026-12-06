@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { OTAKU_CIRCLE_CASE_STUDY, OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_PREVIEW_VIDEO, OTAKU_CIRCLE_TIMELINE } from '../../constants/otakuCircle';
+import { OTAKU_CIRCLE_ACCENT, OTAKU_CIRCLE_CASE_STUDY, OTAKU_CIRCLE_LIVE, OTAKU_CIRCLE_TIMELINE } from '../../constants/otakuCircle';
 import BrandMark from '../BrandMark';
-import ProjectPreview from '../ProjectPreview';
 import CaseStudyLayout, { CaseStudyBackLink, RelatedCaseStudies } from '../case-study/CaseStudyLayout';
 import OtakuCircleDemo from './OtakuCircleDemo';
 import ResearchCount from './ResearchCount';
@@ -53,23 +52,21 @@ function LiveLink({ className }) {
   return <a className={className} href={OTAKU_CIRCLE_LIVE} target="_blank" rel="noreferrer">Open OtakuCircle <span className="sr-only">(opens in a new tab)</span></a>;
 }
 
-function ProductCapture({ file, alt, caption, hero = false, videoSrc }) {
+function ProductCapture({ file, alt, caption, hero = false }) {
   const source = `/images/otakucircle/${file}`;
 
   return (
     <figure data-case-motion="media" data-motion-from={hero ? "left" : undefined} className="oc-product-capture">
-      {videoSrc ? (
-        <ProjectPreview
-          src={source}
-          alt={alt}
-          videoSrc={videoSrc}
-          className="oc-product-preview"
-          loading={hero ? 'eager' : 'lazy'}
-          fetchPriority={hero ? 'high' : undefined}
-        />
-      ) : (
-        <img src={source} alt={alt} width="1440" height="900" loading={hero ? 'eager' : 'lazy'} decoding="async" />
-      )}
+      <img
+        className="case-study-capture"
+        src={source}
+        alt={alt}
+        width="1440"
+        height="900"
+        loading={hero ? 'eager' : 'lazy'}
+        fetchPriority={hero ? 'high' : undefined}
+        decoding="async"
+      />
       <figcaption>{caption}</figcaption>
     </figure>
   );
@@ -148,11 +145,14 @@ export default function OtakuCircleCaseStudy() {
   }, []);
 
   return (
-    <CaseStudyLayout title="OtakuCircle" chapters={chapters} className="oc-case" articleRef={caseRef}>
+    <CaseStudyLayout title="OtakuCircle" chapters={chapters} className="oc-case" accent={OTAKU_CIRCLE_ACCENT} articleRef={caseRef}>
         <section id="oc-overview" className="oc-hero" aria-labelledby="oc-title">
           <div className="oc-wrap">
             <div data-case-motion data-motion-from="top" className="oc-hero-text">
-              <h1 id="oc-title">OtakuCircle<span aria-hidden="true">.</span></h1>
+              <div className="case-hero-heading oc-hero-heading">
+                <h1 id="oc-title">OtakuCircle<span aria-hidden="true">.</span></h1>
+                <img className="case-hero-art oc-cinema-art" src="/images/otakucircle/cinema-snacks.webp" alt="" width="1100" height="733" />
+              </div>
               <div className="oc-hero-summary">
                 <p>Friend recommendations are easy to lose. Sometimes a scene is all you remember.</p>
                 <p>I built an anime and manga inbox that keeps recommendations with their notes. Smart Search helps you find a title from a remembered scene, character or plot.</p>
@@ -167,7 +167,7 @@ export default function OtakuCircleCaseStudy() {
               <div><dt>Timeline</dt><dd>{OTAKU_CIRCLE_TIMELINE}</dd></div>
               <div><dt>Platform</dt><dd>Responsive web app</dd></div>
             </dl>
-            <ProductCapture hero file="landing.webp" videoSrc={OTAKU_CIRCLE_PREVIEW_VIDEO} alt="OtakuCircle landing page with the anime poster collage and discovery navigation" caption="OtakuCircle landing page" />
+            <ProductCapture hero file="landing.webp" alt="OtakuCircle landing page with the anime poster collage and discovery navigation" caption="OtakuCircle landing page" />
           </div>
         </section>
 

@@ -55,6 +55,7 @@
 .oc-movie-room {
   position: relative;
   overflow: clip;
+  border-radius: var(--case-image-radius);
 }
 
 .oc-movie-room-art { display: block; width: 100%; height: auto; }

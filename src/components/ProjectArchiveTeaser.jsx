@@ -1,47 +1,49 @@
 import { useRef } from 'react';
-import { motion as Motion, useScroll, useTransform } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion as Motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { featuredProjects, portfolioProjects } from '../constants/data';
+import { playSoundEffect } from '../utils/soundEffects';
 import './projectArchiveTeaser.css';
 
 const otherProjects = portfolioProjects.filter((project) => !featuredProjects.includes(project));
 const layers = [
-  { depth: 'far', travel: 26, projects: otherProjects.filter((_, index) => index % 2 === 0) },
-  { depth: 'middle', travel: 42, projects: otherProjects.filter((_, index) => index % 2 === 1) },
-  { depth: 'near', travel: 62, projects: featuredProjects },
+  { depth: 'far', projects: otherProjects.filter((_, index) => index % 2 === 0) },
+  { depth: 'middle', projects: otherProjects.filter((_, index) => index % 2 === 1) },
+  { depth: 'near', projects: featuredProjects },
 ];
 
-function ThumbnailLayer({ depth, travel, projects, progress }) {
-  const y = useTransform(progress, [0, 1], [`${travel}%`, `-${travel}%`]);
+export default function ProjectArchiveTeaser() {
+  const teaserRef = useRef(null);
+  const navigate = useNavigate();
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: teaserRef, offset: ['start end', 'end start'] });
+  const shift = useTransform(scrollYProgress, [0, 1], [1, -1]);
+
+  function openArchive(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    playSoundEffect('open');
+    navigate('/#projects', { replace: true });
+    navigate('/projects', { state: { fromArchiveTeaser: true } });
+  }
 
   return (
-    <Motion.div className="archive-teaser-layer" data-depth={depth} style={{ y }} aria-hidden="true">
-      {projects.map((project) => (
-        <div className="archive-teaser-thumbnail" key={project.id}>
-          <img
-            src={project.archiveImage ?? project.image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-          />
+    <Motion.section className="archive-teaser" aria-labelledby="archive-teaser-title" ref={teaserRef}
+      style={{ '--archive-shift': reducedMotion ? 0 : shift }}>
+      <div className="archive-teaser-content">
+        <h2 id="archive-teaser-title">Project archive</h2>
+        <Link className="archive-teaser-button" to="/projects" data-minute-detail="projects" onClick={openArchive}>
+          View All Projects
+        </Link>
+      </div>
+      {layers.map(({ depth, projects }) => (
+        <div className="archive-teaser-layer" key={depth} data-depth={depth} aria-hidden="true">
+          {projects.map((project) => (
+            <img className="archive-teaser-thumbnail" key={project.id} src={project.archiveImage ?? project.image}
+              alt="" loading="lazy" decoding="async" draggable={false} />
+          ))}
         </div>
       ))}
-    </Motion.div>
-  );
-}
-
-export default function ProjectArchiveTeaser({ onOpen }) {
-  const teaserRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: teaserRef, offset: ['start end', 'end start'] });
-
-  return (
-    <section className="archive-teaser" aria-label="Project archive" ref={teaserRef}>
-      <button className="archive-teaser-button" type="button" data-minute-detail="projects" onClick={onOpen}>
-        View All Projects
-      </button>
-      {layers.map((layer) => (
-        <ThumbnailLayer key={layer.depth} {...layer} progress={scrollYProgress} />
-      ))}
-    </section>
+    </Motion.section>
   );
 }

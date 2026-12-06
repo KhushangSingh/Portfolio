@@ -13,7 +13,8 @@ export default function AppleBrowserMockup({
   loading = 'lazy',
   priority = false,
   aspectRatio = '',
-  objectPosition = 'object-top'
+  objectPosition = 'object-top',
+  children,
 }) {
   const { isDark } = useTheme();
   const loadMode = priority ? 'eager' : loading;
@@ -25,8 +26,8 @@ export default function AppleBrowserMockup({
           ? 'bg-[#15161b] border-white/10 shadow-black/50' 
           : 'bg-white border-black/10 shadow-black/5'
       } ${className}`}
-      role="figure"
-      aria-label={alt}
+      role={alt ? 'figure' : undefined}
+      aria-label={alt || undefined}
     >
       {/* 1. APPLE MACOS BROWSER TOP BAR (Wide Desktop Window Header) */}
       <div className={`h-8 sm:h-9 px-3.5 sm:px-4.5 flex items-center justify-between border-b select-none ${
@@ -73,6 +74,7 @@ export default function AppleBrowserMockup({
           loading={loadMode}
           decoding="async"
         />
+        {children}
       </div>
     </div>
   );

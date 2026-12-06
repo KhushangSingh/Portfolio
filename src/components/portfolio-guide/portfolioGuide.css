@@ -132,7 +132,6 @@ html.lenis-scrolling .clock-guide-launcher {
 .clock-actor-portrait {
   position: absolute;
   inset: 0;
-  overflow: hidden;
   pointer-events: none;
 }
 
@@ -151,6 +150,19 @@ html.lenis-scrolling .clock-guide-launcher {
 }
 
 .clock-actor-still { width: 100%; height: 100%; object-fit: contain; }
+
+.clock-actor-laugh { display: none; width: 100%; height: 100%; object-fit: contain; }
+.clock-actor-portrait[data-expression="ticklish"] :is(.clock-actor-still, .clock-actor-frames, .clock-actor-gaze) { display: none; }
+.clock-actor-portrait[data-expression="ticklish"] .clock-actor-laugh { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .clock-actor-laugh { animation: minute-laugh 340ms ease-in-out 4 alternate; }
+
+  @keyframes minute-laugh {
+    from { transform: rotate(-2deg) translateY(0); }
+    to { transform: rotate(2deg) translateY(-4%); }
+  }
+}
 
 .clock-actor-frames {
   width: 1000%;

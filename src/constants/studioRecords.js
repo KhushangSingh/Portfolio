@@ -1,0 +1,42 @@
+export const studioRecords = [
+  {
+    id: 'suzume',
+    title: 'Suzume (feat. Toaka)',
+    artist: 'RADWIMPS',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1b/91/c6/1b91c682-1f1d-f678-6fb6-e16bffc22beb/mzaf_8572139935794413888.plus.aac.p.m4a',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/eb/0c/e3/eb0ce3d8-b9b9-ce8d-47f9-38d147128dee/0602448618207_cover.jpg/300x300bb.jpg',
+    pageUrl: 'https://music.apple.com/us/song/1647112151',
+  },
+  {
+    id: 'her',
+    title: 'her',
+    artist: 'JVKE',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e3/20/68/e3206897-c043-0e44-0909-cf6bd75c17df/mzaf_9868200905441748258.plus.aac.p.m4a',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9c/0c/88/9c0c883c-0901-60a1-8f4b-6a96c36be366/198846140360.jpg/300x300bb.jpg',
+    pageUrl: 'https://music.apple.com/us/song/1764940884',
+  },
+  {
+    id: 'dtmf',
+    title: 'DtMF',
+    artist: 'Bad Bunny',
+    audioUrl: '/audio/bad_bunny_dtmf.m4a',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/90/5e/7e/905e7ed5-a8fa-a8f3-cd06-0028fdf3afaa/199066342442.jpg/300x300bb.jpg',
+    pageUrl: 'https://music.apple.com/us/song/1787023936',
+  },
+  {
+    id: 'watermelon-sugar',
+    title: 'Watermelon Sugar',
+    artist: 'Harry Styles',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8d/2b/cf/8d2bcff6-d284-7c4e-d6e3-9d70d019236a/mzaf_13222308322329291378.plus.aac.p.m4a',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/2b/c4/c9/2bc4c9d4-3bc6-ab13-3f71-df0b89b173de/886448022213.jpg/300x300bb.jpg',
+    pageUrl: 'https://music.apple.com/us/song/1485802967',
+  },
+  {
+    id: 'cinnamon-girl',
+    title: 'Cinnamon Girl',
+    artist: 'Lana Del Rey',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/80/61/6d/80616d56-8057-743f-b1d5-40c6926b1ad0/mzaf_15310435543583230596.plus.aac.p.m4a',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/c6/5f/b9/c65fb9eb-da2f-89a9-b640-2fff1fc3a660/19UMGIM61350.rgb.jpg/300x300bb.jpg',
+    pageUrl: 'https://music.apple.com/us/song/1474669074',
+  },
+];

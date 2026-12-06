@@ -3,52 +3,16 @@ import { AnimatePresence, motion as Motion, useReducedMotion } from 'framer-moti
 import VinylDeck from '../VinylDeck';
 import { useTheme } from '../../context/ThemeContext';
 import { useMusic } from '../../context/MusicContext';
-import { favoriteTrack } from '../../constants/favoriteTrack';
+import { studioRecords } from '../../constants/studioRecords';
 import { playSoundEffect } from '../../utils/soundEffects';
 import './turntableZone.css';
 
-const records = [
-  {
-    id: 'suzume',
-    title: 'Suzume no Tojimari (Theme)',
-    artist: 'RADWIMPS & Kazuma Jinnouchi',
-    labelColor: '#0284C7',
-    rpm: '33 RPM',
-    edition: '180g Sky Blue Picture Disc',
-  },
-  {
-    id: 'earrings',
-    title: favoriteTrack.title,
-    artist: favoriteTrack.artist,
-    labelColor: '#FF5E1A',
-    rpm: '33 RPM',
-    edition: 'Studio Master Pressing',
-  },
-  {
-    id: 'city-pop',
-    title: 'Plastic Love & Midnight Door',
-    artist: 'Mariya Takeuchi & Miki Matsubara',
-    labelColor: '#EC4899',
-    rpm: '45 RPM',
-    edition: 'Pink Vinyl Edition',
-  },
-  {
-    id: 'ghibli',
-    title: 'One Summer\'s Day (Lo-Fi Piano)',
-    artist: 'Joe Hisaishi / Studio Ghibli',
-    labelColor: '#10B981',
-    rpm: '33 RPM',
-    edition: 'Studio Ghibli Vinyl',
-  }
-];
-
 export default function VinylZone({ onCloseZone }) {
   const { isDark, toggleTheme } = useTheme();
-  const { isPlaying, playMusic, pauseMusic } = useMusic();
+  const { activeTrack, isPlaying, playbackError, playMusic, pauseMusic, playStudioRecord } = useMusic();
   const reduced = useReducedMotion();
   const [panel, setPanel] = useState(null);
   const [rpm, setRpm] = useState('33');
-  const [sleeve, setSleeve] = useState(records[0]);
   const panelClose = useRef(null);
   const opener = useRef(null);
 
@@ -84,19 +48,19 @@ export default function VinylZone({ onCloseZone }) {
         </button>
         <button className="studio-turntable-lamp" type="button" onClick={toggleTheme} aria-label={isDark ? 'Switch to daylight' : 'Switch to evening'} />
         <button className="studio-turntable-crate" type="button" onClick={(event) => openPanel(event, 'crate')}>
-          <span>Browse records</span>
+          <span>Browse collection</span>
         </button>
       </div>
       <footer className="studio-turntable-footer" inert={Boolean(panel)}>
         <button type="button" onClick={onCloseZone}>Back to studio</button>
-        <button className="studio-turntable-mobile-crate" type="button" onClick={(event) => openPanel(event, 'crate')}>Browse records</button>
+        <button className="studio-turntable-mobile-crate" type="button" onClick={(event) => openPanel(event, 'crate')}>Browse collection</button>
       </footer>
       <AnimatePresence>
         {panel && (
-          <Motion.div className="studio-turntable-scrim" key={panel}
+          <Motion.div className="studio-turntable-scrim"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : .22 }} onClick={closePanel}>
-            <Motion.section className="studio-turntable-panel" role="dialog"
+            <Motion.section className="studio-turntable-panel" data-collection={panel === 'crate' || undefined} role="dialog"
               data-lenis-prevent
               aria-modal="true" aria-labelledby="studio-turntable-title"
               initial={reduced ? false : { y: 34, scale: .88, rotateX: 8 }}
@@ -105,15 +69,20 @@ export default function VinylZone({ onCloseZone }) {
               onClick={(event) => event.stopPropagation()}>
               <header>
                 <h2 id="studio-turntable-title">{panel === 'deck' ? 'Turntable' : 'Record collection'}</h2>
-                <button ref={panelClose} type="button" onClick={closePanel}>Back to table</button>
+                <div className="studio-turntable-navigation">
+                  <button type="button" onClick={() => setPanel(panel === 'deck' ? 'crate' : 'deck')}>
+                    {panel === 'deck' ? 'Browse collection' : 'Turntable'}
+                  </button>
+                  <button ref={panelClose} type="button" onClick={closePanel}>Back to table</button>
+                </div>
               </header>
               {panel === 'deck' ? (
                 <>
                   <div className="studio-turntable-deck"><VinylDeck full rpm={rpm} /></div>
                   <div className="studio-turntable-controls">
                     <div>
-                      <strong>{favoriteTrack.title}</strong>
-                      <span>{favoriteTrack.artist}</span>
+                      <strong>{activeTrack.title}</strong>
+                      <span>{activeTrack.artist}</span>
                     </div>
                     <div className="studio-turntable-rpm" role="group" aria-label="Platter speed">
                       {['33', '45'].map((speed) => (
@@ -129,15 +98,28 @@ export default function VinylZone({ onCloseZone }) {
                   <p className="studio-turntable-hint">Drag the tonearm onto the record. Lift it to pause.</p>
                 </>
               ) : (
-                <div className="studio-turntable-records">
-                  {records.map((record) => (
-                    <button key={record.id} type="button" aria-pressed={sleeve.id === record.id}
-                      onClick={() => setSleeve(record)} style={{ '--record-color': record.labelColor }}>
-                      <strong>{record.title}</strong><span>{record.artist}</span>
-                    </button>
-                  ))}
-                  <p>{sleeve.edition} &middot; {sleeve.rpm}</p>
-                </div>
+                <>
+                  <div className="studio-turntable-records" role="group" aria-label="Choose a record">
+                    {studioRecords.map((record) => (
+                      <button key={record.id} type="button" aria-pressed={activeTrack.id === record.id}
+                        onClick={() => playStudioRecord(record)}>
+                        <span className="studio-record-sleeve" aria-hidden="true">
+                          <img src={record.cover} alt="" width="300" height="300" draggable="false" />
+                        </span>
+                        <strong>{record.title}</strong>
+                        <span>{record.artist}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="studio-turntable-hint" role="status">
+                    {isPlaying ? 'Playing' : 'On the turntable'} &middot; {activeTrack.title}
+                  </p>
+                </>
+              )}
+              {playbackError && (
+                <p className="studio-turntable-hint" role="status">
+                  Playback unavailable. <a href={activeTrack.pageUrl} target="_blank" rel="noreferrer">Listen on Apple Music</a>
+                </p>
               )}
             </Motion.section>
           </Motion.div>

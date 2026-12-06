@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion as Motion, AnimatePresence, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
+import { useMusic } from '../../context/MusicContext';
 import { playSoundEffect } from '../../utils/soundEffects';
 import MonitorOS from './MonitorOS';
 import PhotoBookshelfZone from './PhotoBookshelfZone';
@@ -92,6 +93,7 @@ const ZONES = [
 
 export default function StudioCameraEngine({ onZoneStateChange }) {
   const { isDark } = useTheme();
+  const { playStudioRecord } = useMusic();
   const [activeZoneId, setActiveZoneId] = useState(null);
   const [isOverlayVisible, setIsOverlayVisible] = useState(false);
   const containerRef = useRef(null);
@@ -158,6 +160,7 @@ export default function StudioCameraEngine({ onZoneStateChange }) {
   const handleZoneClick = (zoneId) => {
     if (activeZoneId) return;
     playSoundEffect('open');
+    if (zoneId === 'vinyl') playStudioRecord();
 
     // Pin scroll position directly to studio section so there is 0 top cut-off and 0 white space below
     const studioEl = document.getElementById('studio');

@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { caseStudyContent } from '../../constants/caseStudyContent';
 import { featuredProjects } from '../../constants/data';
 import BrandMark from '../BrandMark';
+import DeliveryEnding from './DeliveryEnding';
 import ProjectPreview from '../ProjectPreview';
+import { featuredProjectLines } from '../portfolio-guide/minuteNarration';
 import CaseStudyLayout, { CaseStudyBackLink, RelatedCaseStudies } from './CaseStudyLayout';
 import './projectCaseStudy.css';
 import './projectStories.css';
@@ -27,7 +29,7 @@ function StudyLink({ href, label, primary }) {
 function CaseFigure({ screen, hero = false }) {
   return (
     <figure className="project-case-figure">
-      <img src={screen.src} alt={screen.alt} loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : undefined} decoding="async" />
+      <img className="case-study-capture" src={screen.src} alt={screen.alt} loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : undefined} decoding="async" />
       <figcaption>{screen.caption}</figcaption>
     </figure>
   );
@@ -37,35 +39,6 @@ function ChapterScreens({ screens, compare }) {
   return (
     <div className={`project-case-screens${compare ? ' project-case-compare' : ''}`}>
       {screens.map((screen) => <CaseFigure key={screen.src} screen={screen} />)}
-    </div>
-  );
-}
-
-const orderViews = [
-  ['Compare layouts', 'The category rail and cart frame the menu. You can switch categories or check quantities from the same view.'],
-  ['Empty cart', 'The cart has a place from the start, so adding your first item doesn’t move the menu around.'],
-  ['End of menu', 'The category rail releases at the end of the menu so it stays clear of the footer.'],
-];
-
-function McDeliveryMenu({ screens }) {
-  const [view, setView] = useState(0);
-  const shownScreens = view === 0 ? screens.slice(0, 2) : [screens[view + 1]];
-
-  return (
-    <div className="delivery-order-story">
-      <div className="delivery-order-layout">
-        <section className="delivery-order-slip" aria-labelledby="delivery-order-title">
-          <h3 id="delivery-order-title">How the order stays in view</h3>
-          <div className="case-story-switch" role="group" aria-label="Menu and cart states">
-            {orderViews.map(([label], index) => (
-              <button type="button" key={label} aria-pressed={view === index} onClick={() => setView(index)}>{label}</button>
-            ))}
-          </div>
-          <p aria-live="polite">{orderViews[view][1]}</p>
-        </section>
-        <img className="case-story-art delivery-tray-art" src="/images/case-studies/mcdelivery/order-tray.webp" alt="" loading="lazy" decoding="async" />
-      </div>
-      <ChapterScreens screens={shownScreens} compare={view === 0} />
     </div>
   );
 }
@@ -104,11 +77,11 @@ function ClanTeamWalkthrough({ study }) {
 }
 
 function ProjectChapter({ chapter, project, cover }) {
-  const { id, title, intro, paragraphs, cards, screens, preview, compare, flow } = chapter;
-  const deliveryMenu = project.caseStudy === '/work/mcdelivery' && id === 'redesign';
+  const { id, title, intro, paragraphs, cards, screens, preview, compare, flow, narration } = chapter;
   const teamWalkthrough = project.caseStudy === '/work/clanforge' && flow;
   return (
-    <section className="project-case-section" id={id} aria-labelledby={`${id}-title`}>
+    <section className="project-case-section" id={id} aria-labelledby={`${id}-title`}
+      data-minute-section={intro || paragraphs?.[0] || title} data-minute-clip={narration}>
       <div className="project-case-wrap">
         <header className="project-case-section-intro">
           <h2 id={`${id}-title`}>{title}</h2>
@@ -141,10 +114,11 @@ function ProjectChapter({ chapter, project, cover }) {
             src={cover.src}
             alt={`${project.title} walkthrough`}
             videoSrc={project.previewVideo}
-            className="project-case-video"
+            className="case-study-preview project-case-video"
+            frameless
           />
         )}
-        {screens && (deliveryMenu ? <McDeliveryMenu screens={screens} /> : <ChapterScreens screens={screens} compare={compare} />)}
+        {screens && <ChapterScreens screens={screens} compare={compare} />}
       </div>
     </section>
   );
@@ -152,6 +126,8 @@ function ProjectChapter({ chapter, project, cover }) {
 
 export default function ProjectCaseStudy({ project }) {
   const study = caseStudyContent[project.caseStudy];
+  const isDelivery = project.caseStudy === '/work/mcdelivery';
+  const isClanForge = project.caseStudy === '/work/clanforge';
   const chapters = useMemo(() => [['overview', 'Overview'], ...study.chapters.map(({ id, label }) => [id, label])], [study]);
   const cover = study.cover || { src: project.image, alt: `${project.title} project artwork`, caption: `${project.title} project preview` };
   const archiveSection = featuredProjects.includes(project) ? undefined : project.sectionId;
@@ -163,10 +139,15 @@ export default function ProjectCaseStudy({ project }) {
   const tools = project.tools?.split(', ') || [];
 
   return (
-    <CaseStudyLayout title={project.title} chapters={chapters} section={archiveSection} className={`project-case project-case--${project.caseStudy.split('/').at(-1)}`} style={{ '--project-brand': project.accent }}>
-      <section id="overview" className="project-case-hero" aria-labelledby="project-case-title">
+    <CaseStudyLayout title={project.title} chapters={chapters} section={archiveSection}
+      className={`project-case project-case--${project.caseStudy.split('/').at(-1)}`} accent={project.accent} accentInk={project.accentInk}>
+      <section id="overview" className="project-case-hero" aria-labelledby="project-case-title"
+        data-minute-section={study.intro || study.lead || project.desc} data-minute-clip={featuredProjectLines[project.id]}>
         <div className="project-case-wrap">
-          <h1 id="project-case-title">{project.title}</h1>
+          <div className={isDelivery ? 'case-hero-heading' : undefined}>
+            <h1 id="project-case-title">{project.title}</h1>
+            {isDelivery && <img className="case-hero-art" src="/images/case-studies/mcdelivery/order-tray.webp" alt="" width="1144" height="760" />}
+          </div>
           <div className="project-case-summary">
             <p>{study.lead}</p>
             <p>{study.intro}</p>
@@ -192,8 +173,9 @@ export default function ProjectCaseStudy({ project }) {
         </div>
       </section>
       {study.chapters.map((chapter) => <ProjectChapter key={chapter.id} chapter={chapter} project={project} cover={cover} />)}
-      <footer className="project-case-footer">
+      <footer className="project-case-footer" data-clanforge-ending={isClanForge || undefined}>
         <div className="project-case-wrap">
+          {isDelivery && <DeliveryEnding screen={cover} />}
           <RelatedCaseStudies current={project.caseStudy} />
           <CaseStudyBackLink section={archiveSection} className="project-case-link" />
         </div>

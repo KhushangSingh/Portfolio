@@ -4,6 +4,7 @@ const existingCapture = (src, alt, caption) => ({ src, alt, caption });
 const deliveryMenu = capture('mcdelivery/menu-redesign', 'Proposed McDelivery menu with a category rail on the left and an expanded cart on the right', 'Proposed menu and populated cart');
 const deliveryReport = { href: '/images/McDelivery UI UX Analysis - Khushang Singh.pdf', label: 'Read the McDelivery audit (PDF)' };
 const hitwicketOverview = capture('hitwicket/overview', 'Redesigned Hitwicket player overview showing a cricketer, player power, traits and performance summary', 'Proposed Overview tab');
+const ledgerlyLinkHub = capture('ledgerly/link-hub', 'Ledgerly link library with a grid of resource cards', 'LinkHub grid');
 const ledgerlyVault = capture('ledgerly/vault', 'Ledgerly My Vault with personal resource cards', 'My Vault');
 const ledgerlyCategories = capture('ledgerly/categories', 'Ledgerly category grid', 'Category view');
 
@@ -51,14 +52,19 @@ export const caseStudyContent = {
     chapters: [
       {
         id: 'evaluation', label: 'Audit', title: 'Where the order journey slowed down',
+        narration: 'deliveryAudit',
         paragraphs: [
           'I walked through four common tasks on the desktop site. I switched categories after scrolling, searched for a menu item, checked its ingredients and nutrition and reviewed a basket with multiple items.',
           'I annotated where controls disappeared or competed for attention. The redesign focuses on the menu and cart preview through the handoff to checkout. The audit records interface observations from an independent walkthrough.',
         ],
-        screens: [capture('mcdelivery/cart-audit', 'Annotated screenshot highlighting spacing, category navigation and the cart layout', 'Annotated observations from the original ordering interface')],
+        screens: [
+          capture('mcdelivery/menu-audit', 'Original McDelivery menu showing audit annotations 1, 2 and 3 for the menu header, search placement and the spacing beside the cart', 'Original menu with audit annotations 1–3'),
+          capture('mcdelivery/cart-audit', 'Original McDelivery cart showing audit annotations 4, 5 and 6 for the category list and the cart layout', 'Original menu and cart with audit annotations 4–6'),
+        ],
       },
       {
-        id: 'findings', label: 'Findings', title: 'Seven observations shaped the redesign',
+        id: 'findings', label: 'Audit', title: 'Seven observations shaped the redesign',
+        narration: 'deliveryFindings',
         cards: [
           ['Category navigation', 'The category list scrolls away with the menu. Changing categories can mean returning to the top before browsing again.'],
           ['Search placement', 'The short, left-aligned field leaves the centre of the menu header underused. I proposed a wider search field placed closer to the centre.'],
@@ -70,18 +76,18 @@ export const caseStudyContent = {
         ],
       },
       {
-        id: 'redesign', label: 'Menu layout', title: 'Keep categories and the cart in view',
+        id: 'redesign', label: 'Redesign', title: 'Keep categories and the cart in view',
+        narration: 'deliveryMenu',
         intro: 'The category rail stays available while visitors browse a long menu and releases when the menu ends. The cart retains the same position as it changes from empty to filled.',
         screens: [
           capture('mcdelivery/menu-original', 'Original McDelivery desktop ordering screen with the menu between category links and cart', 'Original ordering interface'),
           deliveryMenu,
-          capture('mcdelivery/cart-empty', 'Redesigned McDelivery menu with a visible category rail and an empty cart', 'Empty cart while browsing'),
-          capture('mcdelivery/menu-end', 'Redesigned menu near the footer where the sticky category rail releases', 'The category rail releases at the end of the menu'),
         ],
         compare: true,
       },
       {
-        id: 'item-details', label: 'Item details', title: 'Make the details visible before adding an item',
+        id: 'item-details', label: 'Redesign', title: 'Make the details visible before adding an item',
+        narration: 'deliveryItem',
         intro: 'I used the wider dialog to group the photo, name, price and description together. Nutrition and the Add action occupy their own column so visitors can check details and decide from the same view.',
         screens: [
           capture('mcdelivery/item-original', 'Original compact McDelivery item details dialog', 'Original item details'),
@@ -91,6 +97,7 @@ export const caseStudyContent = {
       },
       {
         id: 'validation', label: 'Validation', title: 'Check whether ordering takes fewer detours',
+        narration: 'deliveryValidation',
         cards: [
           ['Find something specific', 'Ask participants to switch categories after scrolling and locate a named product. Record time and how often they return to the top.'],
           ['Review an item and the basket', 'Ask participants to find a nutrition detail, add products and confirm a quantity. Record missed information and cart-check errors.'],
@@ -113,7 +120,7 @@ export const caseStudyContent = {
         screens: [capture('hitwicket/original', 'Original Hitwicket player details with a cricketer, player information and upgrade controls on one screen', 'Player details during the walkthrough')],
       },
       {
-        id: 'overview-design', label: 'Player overview', title: 'Show what makes this cricketer worth developing',
+        id: 'overview-design', label: 'Redesign', title: 'Show what makes this cricketer worth developing',
         intro: 'The Overview tab connects player class, special ability, traits and visible performance. The 3D player stays central while the panels answer what the player does well and why those strengths matter.',
         cards: [
           ['Identity and playing style', 'Keep the cricketer’s name, class and role together. A short description explains the character’s playing style in cricket terms.'],
@@ -122,7 +129,7 @@ export const caseStudyContent = {
         screens: [hitwicketOverview],
       },
       {
-        id: 'redesign', label: 'Training & statistics', title: 'Make each training choice easier to predict',
+        id: 'redesign', label: 'Redesign', title: 'Make each training choice easier to predict',
         cards: [
           ['Training preview', 'Put the current and projected level and Power next to the Train action so the player can judge the cost and benefit together.'],
           ['Star Up as a milestone', 'Show where the next level cap sits and how Star Up extends progression. Traits and equipment remain visible as separate ways to improve the player.'],
@@ -135,7 +142,7 @@ export const caseStudyContent = {
         compare: true,
       },
       {
-        id: 'supporting-decisions', label: 'Equipment & skins', title: 'Make permanent choices visible and cosmetics easy to find',
+        id: 'supporting-decisions', label: 'Redesign', title: 'Make permanent choices visible and cosmetics easy to find',
         intro: 'The equipment dialog surfaces the warning about removing fitted items. Skins move into their own overlay so players can change the player’s appearance without navigating through training.',
         screens: [
           capture('hitwicket/equipment-warning', 'Equipment dialog with an explicit warning below the item controls', 'Equipment warning in the proposed dialog'),
@@ -159,7 +166,7 @@ export const caseStudyContent = {
     intro: 'I built Ledgerly to give developers and designers one place to organize reference links scattered across bookmarks, messages and other tools.',
     cover: capture('ledgerly/landing', 'Ledgerly landing screen introducing its link management tools', 'Ledgerly landing page'),
     chapters: [
-      { id: 'walkthrough', label: 'Walkthrough', title: 'From a new link to a saved resource', flow: true, preview: true },
+      { id: 'walkthrough', label: 'Walkthrough', title: 'From a new link to a saved resource', flow: true, screens: [ledgerlyLinkHub] },
       {
         id: 'design', label: 'Design', title: 'Make personal organization easy to scan',
         cards: [
@@ -182,6 +189,7 @@ export const caseStudyContent = {
   '/work/glasio-ui': {
     lead: 'Turn a glass UI visual language into reusable components.',
     intro: 'Glasio UI explores a dark React component system with shared Figma tokens, spatial rules and interaction states.',
+    cover: capture('glasio-ui/landing', 'Glasio UI homepage with translucent React components over a teal marbled background', 'Glasio UI homepage'),
     chapters: [
       {
         id: 'design', label: 'Design', title: 'Keep hierarchy clear across translucent surfaces',
@@ -189,10 +197,18 @@ export const caseStudyContent = {
           ['Canvas and surfaces', 'Define backgrounds, surfaces and emphasis as tokens so the same hierarchy can carry across layouts.'],
           ['Spacing', 'Use an eight-point grid to make related components line up across screens.'],
         ],
+        screens: [
+          capture('glasio-ui/signup-form', 'GlassSignupForm preview with translucent fields over a teal marbled background', 'Glass signup form preview'),
+          capture('glasio-ui/footer', 'Glasio UI footer with a call to action and grouped resources and support links', 'Homepage footer'),
+        ],
       },
       {
         id: 'build', label: 'Build', title: 'Document states alongside the components',
         paragraphs: ['The component approach pairs React with Tailwind. Controls need states for focus, hover, input and disabled use across each supported surface.'],
+        screens: [
+          capture('glasio-ui/documentation', 'Glasio UI introduction with the installation guide and grouped documentation navigation', 'Documentation and installation guide'),
+          capture('glasio-ui/signup-form-code', 'GlassSignupForm usage example in the component documentation', 'Signup form code and usage'),
+        ],
       },
       {
         id: 'validation', label: 'Next steps', title: 'Check readability where surfaces overlap',
@@ -223,7 +239,7 @@ export const caseStudyContent = {
   '/work/ledgerly-ui-architecture': {
     lead: 'Keep a large link library usable across screens.',
     intro: 'This case study looks at the frontend patterns behind Ledgerly’s resource grid, category views and quick-save entry point.',
-    cover: capture('ledgerly/link-hub', 'Ledgerly link library with a grid of resource cards', 'LinkHub grid'),
+    cover: ledgerlyLinkHub,
     links: [{ href: '/work/ledgerly', label: 'Read the Ledgerly product case study' }],
     chapters: [
       {
@@ -246,7 +262,7 @@ export const caseStudyContent = {
     intro: 'I developed a visual direction for the club website and promotional material around its engineering and sustainability work.',
     chapters: [
       {
-        id: 'design', label: 'Visual direction', title: 'Carry the club identity across formats',
+        id: 'design', label: 'Design', title: 'Carry the club identity across formats',
         paragraphs: ['The project uses a shared color palette and vector assets so the club can maintain a recognizable identity across the website and campaign materials.'],
       },
       {

@@ -1,0 +1,167 @@
+.delivery-ending { margin-block: 0 clamp(2.75rem, 7vw, 5rem); }
+:root:has(.delivery-ending[data-in-view]) .clock-guide-actor { visibility: hidden; }
+.delivery-ending h2 {
+  margin-bottom: clamp(.85rem, 2.5vw, 1.4rem);
+  font-size: clamp(2rem, 4.5vw, 4.3rem);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+
+.delivery-room {
+  position: relative;
+  container-type: inline-size;
+  overflow: clip;
+  border-radius: var(--case-image-radius);
+  isolation: isolate;
+}
+
+.delivery-room-art { display: block; width: 100%; height: auto; }
+
+.delivery-room-monitor {
+  position: absolute;
+  inset: 11.23% 28.91% 55.76% 28.91%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #090706;
+  color: #281911;
+  animation: delivery-monitor-on .45s ease-out both;
+}
+
+.delivery-room-monitor > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.delivery-room-startup {
+  display: grid;
+  justify-items: center;
+  gap: .55cqw;
+  color: #ffedcf;
+  font-size: 1.5cqw;
+  font-weight: 650;
+}
+
+.delivery-room-startup::after {
+  width: 7cqw;
+  height: .25cqw;
+  border-radius: 5rem;
+  background: linear-gradient(90deg, #ffbc68 60%, #5e4130 60%);
+  content: '';
+}
+
+.delivery-room-power {
+  position: absolute;
+  top: 45%;
+  left: 70.55%;
+  width: .26cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffcb77;
+  box-shadow: 0 0 .42cqw .1cqw #ffb147b5;
+}
+
+.delivery-room[data-beat="power"] .delivery-room-power {
+  animation: delivery-monitor-on .45s ease-out both;
+}
+
+.delivery-room:is([data-beat="menu"], [data-beat="checkout"]) .delivery-room-monitor {
+  box-shadow: 0 0 2rem #ffe2a757;
+}
+
+.delivery-room-checkout, .delivery-room-success {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .65cqw;
+  text-align: center;
+  font-size: 1.45cqw;
+}
+
+.delivery-room-checkout {
+  inset: 9% 11%;
+  background: #fffbf2;
+  box-shadow: 0 0 0 20cqw #20130c85;
+}
+
+.delivery-room-checkout strong, .delivery-room-success strong {
+  font-size: 2.9cqw;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.delivery-room-confirm {
+  margin-top: .4cqw;
+  padding: .45cqw 1.5cqw;
+  border-radius: .45cqw;
+  background: #ffc928;
+  font-weight: 800;
+}
+
+.delivery-room-success { inset: 0; background: radial-gradient(ellipse at 50% 16%, #fff3d1, #fffaf1); }
+.delivery-room-check {
+  display: grid;
+  place-items: center;
+  width: 4cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #225733;
+  color: #fff;
+  font-size: 2.65cqw;
+}
+
+.delivery-room-actor {
+  --actor-width: 18cqw;
+  position: absolute;
+  left: 22%;
+  bottom: 34%;
+  width: var(--actor-width);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 .4cqw .38cqw #27130995);
+}
+
+.delivery-room[data-beat="power"] .delivery-room-actor {
+  animation: delivery-approach-desk 1450ms ease-out both;
+}
+
+.delivery-room-actor .clock-actor-portrait[data-expression="present"] .clock-actor-art { transform: scaleX(-1); }
+
+.delivery-room[data-beat="carry"] .delivery-room-actor {
+  bottom: 3.7%;
+  animation: delivery-cross-room 3100ms linear both;
+}
+
+.delivery-room[data-beat="done"] .delivery-room-actor {
+  bottom: 3.7%;
+  left: calc(95% - var(--actor-width));
+}
+
+.delivery-room:not([data-playing]) :is(.delivery-room-actor, .delivery-room-monitor, .delivery-room-power) {
+  animation-play-state: paused;
+}
+
+.delivery-ending figcaption { margin-block: .55rem .8rem; color: var(--case-muted); font-size: .9rem; }
+.project-case-footer .delivery-ending-control { margin: 0; }
+
+@keyframes delivery-approach-desk {
+  from { left: 6%; bottom: 18%; }
+  to { left: 22%; bottom: 34%; }
+}
+
+@keyframes delivery-cross-room {
+  from { left: 2%; }
+  to { left: calc(95% - var(--actor-width)); }
+}
+
+@keyframes delivery-monitor-on {
+  from { filter: brightness(.2); }
+  to { filter: brightness(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivery-room[data-beat] :is(.delivery-room-monitor, .delivery-room-actor, .delivery-room-power) { animation: none; }
+  .delivery-room[data-beat="carry"] .delivery-room-actor { left: calc(95% - var(--actor-width)); }
+}

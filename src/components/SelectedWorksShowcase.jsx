@@ -210,7 +210,7 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                 1. SECTION HEADER INSIDE ORANGE BOX: SELECTED WORKS
                 Left-aligned with the project cards below
                 ============================================================== */}
-            <div className="w-full max-w-[1160px] px-3 sm:px-6 md:px-8 pt-5 sm:pt-6 md:pt-7 pb-1 sm:pb-2 z-20 flex items-center justify-between pointer-events-none">
+            <div className="w-full max-w-[1320px] px-3 sm:px-6 md:px-8 pt-5 sm:pt-6 md:pt-7 pb-1 sm:pb-2 z-20 flex items-center justify-between pointer-events-none">
               <Motion.h2
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -228,7 +228,7 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                 ============================================================== */}
             <div className="relative flex-1 w-full flex items-center justify-center p-3 sm:p-5 md:p-6 pb-5 sm:pb-7">
               
-              <div className="relative w-full max-w-[1160px] px-3 sm:px-6 md:px-8 flex items-center justify-center">
+              <div className="relative w-full max-w-[1320px] px-3 sm:px-6 md:px-8 flex items-center justify-center">
                 
                 {/* CARD 1: OTAKUCIRCLE (Base in-flow card - defines centered bounds) */}
                 <div
@@ -309,13 +309,13 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
     <div
       className="relative w-full rounded-[22px] sm:rounded-[28px] md:rounded-[32px] p-5 sm:p-7 md:p-7 lg:p-8 xl:p-9 shadow-[0_24px_55px_rgba(0,0,0,0.25)] border border-black/[0.08] bg-[#F8F8F5] text-neutral-900 transition-all duration-300 overflow-hidden opacity-100 select-none min-h-[415px] sm:min-h-[450px] md:min-h-[490px] lg:min-h-[520px] xl:min-h-[545px] flex flex-col justify-center"
     >
-      <div className="flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-7 md:gap-9 lg:gap-11 w-full h-full">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-5 md:gap-7 lg:gap-9 w-full h-full">
         
         {/* LEFT COLUMN: EDITORIAL CONTENT PANE (~44% width) */}
-        <div className="w-full md:w-[46%] lg:w-[44%] flex flex-col justify-between text-left z-10 py-1.5 sm:py-2">
+        <div className="w-full md:w-[39%] lg:w-[36%] shrink-0 flex flex-col justify-between text-left z-10 py-1.5 sm:py-2">
           
           {/* 2. Bold Project Title */}
-          <h3 className="text-[clamp(2rem,5vw,4.6rem)] font-bold tracking-tight leading-[1.04] text-neutral-900 mb-1 sm:mb-1.5">
+          <h3 className="text-[clamp(1.875rem,4.2vw,3.65rem)] font-bold tracking-tight leading-[1.04] text-neutral-900 mb-1 sm:mb-1.5">
             {project.title}
           </h3>
 
@@ -333,11 +333,12 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
             <button
               type="button"
               data-minute-detail={featuredProjectLines[project.id]}
+              data-minute-nav
               onClick={() => onOpenCaseStudy?.(project)}
-              className="group inline-flex min-h-11 items-center gap-2.5 rounded-md px-2 text-base font-bold text-[#9e3109] transition-colors hover:bg-[#ff5e1a]/10 sm:text-lg md:text-xl"
+              className="portfolio-case-study-action group min-h-10 gap-1.5 px-3 text-sm"
             >
-              View details
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
+              Read case study
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                 className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <path d="M5 19 19 5M7 5h12v12" />
               </svg>
@@ -346,13 +347,13 @@ function ProjectHorizontalCard({ project, previewActive, onOpenCaseStudy }) {
 
         </div>
 
-        <div className="flex w-full min-w-0 items-center justify-center md:w-[54%] lg:w-[56%]">
+        <div className="flex w-full min-w-0 items-center justify-center md:flex-1">
           <ProjectMockup
             src={project.image}
             alt={`${project.title} interface preview`}
             videoSrc={project.previewVideo}
             active={previewActive}
-            className="w-full max-w-[min(13.5rem,36svh)] sm:max-w-[16rem] md:max-w-[23.5rem] lg:max-w-[27rem] xl:max-w-[29rem]"
+            className="w-full max-w-[min(17rem,43svh)] sm:max-w-[20rem] md:max-w-[30rem] lg:max-w-[34rem] xl:max-w-[38rem]"
             loading="eager"
           />
         </div>

@@ -4,9 +4,6 @@
   --case-muted: #bcbac4;
   --case-surface: #202026;
   --case-line: #3a3942;
-  --case-accent: color-mix(in srgb, var(--project-brand, #ff5e1a) 58%, white);
-  --case-accent-ink: #151117;
-  --case-tint: color-mix(in srgb, var(--case-accent) 13%, transparent);
   color: var(--case-fg);
   background: var(--case-bg);
 }
@@ -17,9 +14,6 @@
   --case-muted: #565461;
   --case-surface: #fff;
   --case-line: #dddbe2;
-  --case-accent: color-mix(in srgb, var(--project-brand, #ff5e1a) 71%, #201017);
-  --case-accent-ink: #fff;
-  --case-tint: color-mix(in srgb, var(--case-accent) 8%, transparent);
 }
 
 .project-case-wrap {
@@ -104,18 +98,6 @@
 
 .project-case-hero .project-case-figure { margin-top: clamp(1.5rem, 4vw, 3.4rem); }
 .project-case-figure { min-width: 0; }
-
-.project-case-figure img,
-.project-case-video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  overflow: hidden;
-  border: 1px solid var(--case-line);
-  border-radius: .8rem;
-  background: var(--case-surface);
-}
 
 .project-case-figure figcaption { margin-top: .55rem; color: var(--case-muted); font-size: .875rem; }
 

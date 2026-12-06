@@ -129,8 +129,17 @@ function makeEye(parent, ball, palette, side) {
   eye.add(pupil);
   mesh(pupil, ball, palette.ink, 0, -0.035, 0.062).scale.set(0.097, 0.188, 0.031);
   mesh(pupil, ball, palette.cream, 0.037, 0.036, 0.089).scale.set(0.039, 0.055, 0.009);
+  const laughEye = shapeMesh(parent, palette.ink, (shape) => {
+    shape.moveTo(-.175, -.035);
+    shape.quadraticCurveTo(-.018, .215, .173, -.019);
+    shape.quadraticCurveTo(.192, -.063, .148, -.051);
+    shape.quadraticCurveTo(-.019, .117, -.146, -.059);
+    shape.quadraticCurveTo(-.18, -.077, -.175, -.035);
+  }, FRONT + .018);
+  laughEye.position.set(side * .32, .19, FRONT + .018);
+  laughEye.rotation.z = -side * .12;
   const brow = mark(parent, palette.ink, side * 0.331, height + 0.268, FRONT + 0.014, 1.37, 0.044, 0.177);
-  return { eye, pupil, brow, browY: brow.position.y, side };
+  return { eye, laughEye, pupil, brow, browY: brow.position.y, side };
 }
 
 function drawMouth(parent, ink, cream, coral) {
@@ -326,11 +335,14 @@ export function createClockRig(scene, brandColor) {
     const aimY = faceScreen ? 0 : clamp(gazeY * .047 + current.think * .053 + widened * .022, -.047, .07);
     aim.x = damp(aim.x, aimX, 10, dt);
     aim.y = damp(aim.y, aimY, 10, dt);
-    eyes.forEach(({ eye, pupil, brow, browY, side }) => {
+    const laughing = current.ticklish > .5;
+    eyes.forEach(({ eye, laughEye, pupil, brow, browY, side }) => {
       const left = side < 0;
       const cheer = moving ? pulse(age, 0, .65) : 0;
-      const squint = (left ? .4 : .65) * skeptical + current.ticklish * .85 + current.grumpy * .3 + current.bow * .7
+      const squint = (left ? .4 : .65) * skeptical + current.grumpy * .3 + current.bow * .7
         + current.happy * (.24 + .61 * cheer) + (left ? 0 : wink * .95);
+      eye.visible = !laughing;
+      laughEye.visible = laughing;
       eye.scale.y = Math.max(.065, blink * (1 - squint + widened * .24 + current.listen * .08));
       pupil.position.set(aim.x, aim.y, 0);
       pupil.scale.setScalar(1 - widened * .16);
@@ -339,13 +351,15 @@ export function createClockRig(scene, brandColor) {
       brow.rotation.z = 1.37 + side * (current.grumpy * .41 - widened * .11)
         + (left ? -.14 : .22) * skeptical;
     });
-    speechMouth(viseme, dt);
-    frown.visible = viseme === null && current.grumpy > 0.48;
-    mouth.scale.set(1 - .42 * current.think - .12 * current.shy + .19 * current.happy, current.mouth + .38 * current.ticklish + .34 * current.happy, 1);
+    const spokenMouth = laughing ? null : viseme;
+    speechMouth(spokenMouth, dt);
+    frown.visible = spokenMouth === null && current.grumpy > 0.48;
+    mouth.scale.set(1 - .42 * current.think - .12 * current.shy + .19 * current.happy + .31 * current.ticklish,
+      current.mouth + .9 * current.ticklish + .34 * current.happy, 1);
     const openMouth = widened > .65;
     smirk.visible = viseme === null && skeptical > .52 && !openMouth && !frown.visible;
     curiousMouth.visible = viseme === null && openMouth && !frown.visible;
-    mouth.visible = viseme === null && !openMouth && !frown.visible && !smirk.visible;
+    mouth.visible = laughing || (viseme === null && !openMouth && !frown.visible && !smirk.visible);
 
     for (const limb of sides) {
       const { side, arm, leg, boot, hand, fingers } = limb;
@@ -359,12 +373,18 @@ export function createClockRig(scene, brandColor) {
       const openPalm = (talking ? pulse(age, left ? 1.35 : .35, 1.05) * .73 : 0)
         + (greeting && !left ? hop * .64 + sidelong * .65 : 0);
       const reach = wave * .18 + point * .31 + current.celebrate * .22 + current.fly * .29 + present * .26 + openPalm * .19;
-      const x = side * Math.min(1.37, 1.04 + swing + reach - .62 * think - current.shy * .48 - current.ticklish * .53 - current.grumpy * .64 - current.bow * .68);
-      const y = -.56 + wave * 1.17 + point * .64 + think * .36 + current.celebrate * .91 + current.fly * .52
-        + current.ticklish * .18 + current.grumpy * (left ? .24 : .32) + present * .77 + current.bow * .2 + openPalm * .68 + hop * .13;
-      arm([side * 0.84, -0.31], [side * (1.18 + reach - think * 0.15), -0.71 + point * 0.68 + current.fly * 0.35], [x, y]);
+      const ticklish = current.ticklish;
+      const reachX = Math.min(1.37, 1.04 + swing + reach - .62 * think - current.shy * .48 - current.grumpy * .64 - current.bow * .68);
+      const reachY = -.56 + wave * 1.17 + point * .64 + think * .36 + current.celebrate * .91 + current.fly * .52
+        + current.grumpy * (left ? .24 : .32) + present * .77 + current.bow * .2 + openPalm * .68 + hop * .13;
+      const x = side * MathUtils.lerp(reachX, 1.31, ticklish);
+      const y = MathUtils.lerp(reachY, left ? .27 : .42, ticklish);
+      const elbowX = MathUtils.lerp(1.18 + reach - think * .15, 1.12, ticklish);
+      const elbowY = MathUtils.lerp(-.71 + point * .68 + current.fly * .35, -.14, ticklish);
+      arm([side * .84, -.31], [side * elbowX, elbowY], [x, y]);
       hand.position.set(x, y, think * 0.22 + 0.074 + current.grumpy * 0.12 + current.ticklish * 0.12);
-      hand.rotation.z = side * (-2.45 + wave * (2.52 + waveAngle) + point * 1.29 + think * 2.56 + current.celebrate * 2.65 + current.fly * 1.05 + current.shy * 2.15 + current.ticklish * 1.37 + current.grumpy * 1.73 + present * 1.84 + current.bow * 1.28 + openPalm * 2.05);
+      const wristAngle = -2.45 + wave * (2.52 + waveAngle) + point * 1.29 + think * 2.56 + current.celebrate * 2.65 + current.fly * 1.05 + current.shy * 2.15 + current.grumpy * 1.73 + present * 1.84 + current.bow * 1.28 + openPalm * 2.05;
+      hand.rotation.z = side * MathUtils.lerp(wristAngle, left ? -.64 : -.48, ticklish);
       hand.rotation.y = side * (openPalm * .29 + wave * waveAngle * .21);
       hand.scale.x = -side;
       fingers[0].scale.y = 1 + point * 0.26;

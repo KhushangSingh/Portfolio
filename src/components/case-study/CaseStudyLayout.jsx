@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { featuredProjects } from '../../constants/data';
 import { useTheme } from '../../context/ThemeContext';
 import { playSoundEffect } from '../../utils/soundEffects';
+import AppleBrowserMockup from '../AppleBrowserMockup';
 import './caseStudyLayout.css';
 
 export function CaseStudyBackLink({ section, className, short = false }) {
@@ -13,8 +14,7 @@ export function CaseStudyBackLink({ section, className, short = false }) {
   return (
     <Link
       className={className}
-      to={archiveSection ? '/#projects' : '/#project-showcase'}
-      state={archiveSection ? { archiveSection } : undefined}
+      to={archiveSection ? `/projects?category=${archiveSection}` : '/#project-showcase'}
       aria-label={label}
       onClick={() => playSoundEffect('close')}
     >
@@ -32,17 +32,20 @@ export function RelatedCaseStudies({ current }) {
       <h2 id={heading}>Explore more projects</h2>
       <div className="case-study-related-links">
         {projects.map(({ title, caseStudy, image }) => (
-          <div className="case-study-related-project" key={caseStudy}>
-            <img src={image} alt="" width="112" height="70" loading="lazy" decoding="async" />
-            <Link to={caseStudy} onClick={() => playSoundEffect('select')}>{title}</Link>
-          </div>
+          <Link key={caseStudy} to={caseStudy} className="case-study-related-project" onClick={() => playSoundEffect('select')}>
+            <AppleBrowserMockup src={image} alt="">
+              <span className="case-study-related-overlay">
+                <span className="case-study-related-label">{title}</span>
+              </span>
+            </AppleBrowserMockup>
+          </Link>
         ))}
       </div>
     </nav>
   );
 }
 
-export default function CaseStudyLayout({ title, chapters, section, className, style, articleRef, children }) {
+export default function CaseStudyLayout({ title, chapters, section, className, accent, accentInk, articleRef, children }) {
   const { isDark } = useTheme();
   const { hash, key, state } = useLocation();
   const navId = useId();
@@ -50,6 +53,17 @@ export default function CaseStudyLayout({ title, chapters, section, className, s
   const toggleRef = useRef(null);
   const [active, setActive] = useState(chapters[0][0]);
   const [isOpen, setIsOpen] = useState(false);
+  const activeLabel = chapters.find(([id]) => id === active)?.[1];
+  const sectionLinks = new Map();
+  for (const [id, label] of chapters) {
+    if (!sectionLinks.has(label)) sectionLinks.set(label, id);
+  }
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--project-accent', accent);
+    return () => root.style.removeProperty('--project-accent');
+  }, [accent]);
 
   useLayoutEffect(() => {
     const anchor = hash.slice(1);
@@ -104,7 +118,8 @@ export default function CaseStudyLayout({ title, chapters, section, className, s
   }
 
   return (
-    <article ref={articleRef} className={`case-study-layout ${className}`} data-theme={isDark ? 'dark' : 'light'} style={style}>
+    <article ref={articleRef} className={`case-study-layout ${className}`} data-theme={isDark ? 'dark' : 'light'}
+      style={{ '--case-accent': accent, '--case-accent-ink': accentInk }}>
       <nav className="case-study-nav" aria-label={`${title} case study sections`} data-open={isOpen} onKeyDown={closeMenu}>
         <button
           ref={toggleRef}
@@ -117,8 +132,8 @@ export default function CaseStudyLayout({ title, chapters, section, className, s
           {isOpen ? 'Hide section links' : 'On this page'}
         </button>
         <div id={navId} className="case-study-links">
-          {chapters.map(([id, label]) => (
-            <Link key={id} to={`#${id}`} state={state} aria-current={id === active ? 'location' : undefined} onClick={() => { playSoundEffect('select'); setIsOpen(false); }}>
+          {Array.from(sectionLinks, ([label, id]) => (
+            <Link key={id} to={`#${id}`} state={state} aria-current={label === activeLabel ? 'location' : undefined} onClick={() => { playSoundEffect('select'); setIsOpen(false); }}>
               {label}
             </Link>
           ))}

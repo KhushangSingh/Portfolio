@@ -215,7 +215,7 @@ export default function PortfolioSummary() {
         <SummaryProjectSlider isDark={isDark} />
 
         {/* 2. CORE COMPETENCIES (COMPACT 4-COLUMN STRIP) */}
-        <section className="flex flex-col gap-3">
+        <section id="summary-competencies" className="flex flex-col gap-3">
           <h2 className={sectionHeading}>Core Competencies</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -243,7 +243,7 @@ export default function PortfolioSummary() {
         </section>
 
         {/* 3. TECHNICAL TOOLKIT & SKILLS (COMPACT 3-COLUMN PANEL) */}
-        <section className="flex flex-col gap-3">
+        <section id="summary-toolkit" className="flex flex-col gap-3">
           <h2 className={sectionHeading}>Technical Toolkit & Capabilities</h2>
 
           <div className={`p-5 sm:p-6 rounded-2xl border grid grid-cols-1 md:grid-cols-3 gap-6 ${
@@ -290,7 +290,7 @@ export default function PortfolioSummary() {
         </section>
 
         {/* 4. VERIFIED CERTIFICATIONS & EDUCATION (COMPACT SIDE-BY-SIDE GRID) */}
-        <section className="flex flex-col gap-3">
+        <section id="summary-education" className="flex flex-col gap-3">
           <h2 className={sectionHeading}>Certificates & Education</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">

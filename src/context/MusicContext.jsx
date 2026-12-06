@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { favoriteTrack } from '../constants/favoriteTrack';
+import { studioRecords } from '../constants/studioRecords';
 import { getMusicVolume, useMusicVolume } from '../utils/portfolioAudioMix';
 
 // --- BUILT-IN CHILL LO-FI AUDIO ENGINE (Fallback if streaming is blocked) ---
@@ -105,6 +106,9 @@ const MusicContext = createContext();
 
 export const MusicProvider = ({ children }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [activeTrack, setActiveTrack] = useState(favoriteTrack);
+  const [playbackError, setPlaybackError] = useState(false);
+  const studioRecord = useRef(studioRecords[0]);
 
   // Helper to detect if user has scrolled past the hero section
   const checkIsPastHero = () => {
@@ -138,18 +142,43 @@ export const MusicProvider = ({ children }) => {
     audioEngine.masterGain?.gain.setTargetAtTime(musicVolume * .45, audioEngine.ctx.currentTime, .08);
   }, [musicVolume]);
 
-  function playMusic() {
+  function playTrack(track) {
     const audio = audioRef.current;
-    if (!audio || wantsMusic.current) return;
+    if (!audio) return;
+    const switching = audio.getAttribute('src') !== track.audioUrl;
+    if (wantsMusic.current && !switching) return;
 
     wantsMusic.current = true;
     const request = ++playbackRequest.current;
+    audioEngine.stop();
+    setPlaybackError(false);
+    setActiveTrack(track);
+
+    // Keep the source change and play request inside the same user gesture.
+    if (switching) audio.src = track.audioUrl;
+    else if (audio.error) audio.load();
     audio.volume = getMusicVolume();
     audio.playbackRate = 1;
     setIsPlaying(true);
     audio.play()?.catch(() => {
-      if (request === playbackRequest.current) audioEngine.start();
+      if (request !== playbackRequest.current) return;
+      if (track === favoriteTrack) {
+        audioEngine.start();
+      } else {
+        wantsMusic.current = false;
+        setIsPlaying(false);
+        setPlaybackError(true);
+      }
     });
+  }
+
+  function playMusic() {
+    playTrack(activeTrack);
+  }
+
+  function playStudioRecord(record = studioRecord.current) {
+    studioRecord.current = record;
+    playTrack(record);
   }
 
   function pauseMusic() {
@@ -204,6 +233,9 @@ export const MusicProvider = ({ children }) => {
     <MusicContext.Provider value={{
       isPlaying,
       setIsPlaying,
+      activeTrack,
+      playbackError,
+      playStudioRecord,
       isPlayerOpen,
       setIsPlayerOpen,
       isPastHero,
@@ -214,9 +246,7 @@ export const MusicProvider = ({ children }) => {
       playMusic,
       pauseMusic
     }}>
-      <audio ref={audioRef} loop preload="auto" playsInline>
-        <source src={favoriteTrack.audioUrl} type="audio/mp4" />
-      </audio>
+      <audio ref={audioRef} src={favoriteTrack.audioUrl} loop preload="auto" playsInline />
       {children}
     </MusicContext.Provider>
   );
@@ -228,6 +258,9 @@ export const useMusic = () => {
     return {
       isPlaying: false,
       setIsPlaying: () => {},
+      activeTrack: favoriteTrack,
+      playbackError: false,
+      playStudioRecord: () => {},
       isPlayerOpen: false,
       setIsPlayerOpen: () => {},
       isPastHero: false,

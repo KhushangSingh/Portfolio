@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion as Motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { useMusic } from '../context/MusicContext';
-import { favoriteTrack } from '../constants/favoriteTrack';
 
 const PARKED = 0;
 const PLAYING = -45;
@@ -10,7 +9,7 @@ const HINGE_X = 126;
 const HINGE_Y = 22;
 
 export default function VinylDeck({ full = false, rpm = '33' }) {
-  const { isPlaying, playMusic, pauseMusic } = useMusic();
+  const { activeTrack, isPlaying, playMusic, pauseMusic } = useMusic();
   const reduceMotion = useReducedMotion();
   const namespace = useId();
   const id = (name) => `${namespace}-${name}`;
@@ -234,7 +233,7 @@ export default function VinylDeck({ full = false, rpm = '33' }) {
             fontWeight="800"
             letterSpacing="0.7"
           >
-            {favoriteTrack.artist.toUpperCase()}
+            {activeTrack.artist.toUpperCase()}
           </text>
 
           <text
@@ -247,7 +246,7 @@ export default function VinylDeck({ full = false, rpm = '33' }) {
             fontWeight="800"
             letterSpacing="0.4"
           >
-            {favoriteTrack.title.toUpperCase()}
+            {activeTrack.title.toUpperCase()}
           </text>
 
           {/* Vintage Vinyl Center Divider Line */}

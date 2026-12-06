@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import Designer from './components/Designer';
+import ProjectArchive from './components/ProjectArchive';
 import PortfolioSummary from './components/PortfolioSummary';
 import GlobalHeader from './components/GlobalHeader';
 import PortfolioGuide from './components/portfolio-guide/PortfolioGuide';
@@ -24,8 +25,9 @@ function AppContent() {
   const { isDark } = useTheme();
   const location = useLocation();
   const project = findCaseStudy(location.pathname);
-  const usesPointerNavigation = ['/', '/summary'].includes(location.pathname.replace(/\/+$/, '') || '/');
-  const isPublicPortfolio = usesPointerNavigation || Boolean(project);
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const usesPointerNavigation = ['/', '/summary'].includes(path);
+  const isPublicPortfolio = usesPointerNavigation || path === '/projects' || Boolean(project);
 
   useEffect(() => {
     if (!usesPointerNavigation) return;
@@ -75,6 +77,7 @@ function AppContent() {
       <main id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Designer />} />
+          <Route path="/projects" element={<ProjectArchive />} />
           <Route path="/summary" element={<PortfolioSummary />} />
           <Route path="/hq" element={(
             <Suspense fallback={<p className="sr-only" role="status">Opening studio HQ</p>}>

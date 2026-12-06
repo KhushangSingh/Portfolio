@@ -48,9 +48,11 @@ export function useMinuteVoice() {
   const deviceSpeechStarted = useRef(null);
   const sequence = useRef(0);
 
+  const isSpeaking = useCallback(() => Boolean((audio.current && !audio.current.paused && !audio.current.ended)
+    || (utterance.current && window.speechSynthesis?.speaking)), []);
+
   const stop = useCallback(() => {
-    const wasSpeaking = Boolean((audio.current && !audio.current.paused && !audio.current.ended)
-      || (utterance.current && window.speechSynthesis.speaking));
+    const wasSpeaking = isSpeaking();
     sequence.current += 1;
     clearTimeout(stallTimer.current);
     activeCues.current = null;
@@ -66,7 +68,7 @@ export function useMinuteVoice() {
     setPlaying(null);
     setNarrationAudible(false);
     return wasSpeaking;
-  }, []);
+  }, [isSpeaking]);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -112,11 +114,11 @@ export function useMinuteVoice() {
     function speakWithDevice(spokenText) {
       const synth = window.speechSynthesis;
       if (!synth || !window.SpeechSynthesisUtterance || request !== sequence.current) return false;
-      const chosen = selectMinuteVoice(synth.getVoices());
-      if (!chosen) return false;
+      const available = synth.getVoices();
+      const chosen = selectMinuteVoice(available) || available.find(({ lang }) => /^en\b/i.test(lang));
       const speech = new SpeechSynthesisUtterance(pronunciationForSpeech(spokenText));
-      speech.voice = chosen;
-      speech.lang = chosen.lang;
+      if (chosen) speech.voice = chosen;
+      speech.lang = chosen?.lang || 'en-US';
       speech.rate = 0.93;
       speech.pitch = 1.08;
       speech.volume = mascotVoiceVolume;
@@ -143,10 +145,6 @@ export function useMinuteVoice() {
     }
 
     const fullText = leadIn ? `${leadIn.text} ${text}` : text;
-    if (!clip) {
-      if (!speakWithDevice(fullText)) finish('unavailable');
-      return;
-    }
 
     function play(key, next, fallbackText) {
       if (request !== sequence.current) return;
@@ -174,7 +172,7 @@ export function useMinuteVoice() {
       player.onplaying = () => {
         if (request !== sequence.current) return;
         refreshStallTimer();
-        setPlaying(id);
+        setPlaying(key === leadIn?.clip ? leadIn.clip : id);
         setNarrationAudible(!player.muted && player.volume > 0);
       };
       player.ontimeupdate = onComplete ? () => {
@@ -191,7 +189,10 @@ export function useMinuteVoice() {
       player.play().catch(fallback);
     }
 
-    const playLine = () => play(clip, () => finish('ended'), text);
+    const playLine = () => {
+      if (clip) play(clip, () => finish('ended'), text);
+      else if (!speakWithDevice(text)) finish('unavailable');
+    };
     if (leadIn) play(leadIn.clip, playLine, fullText);
     else playLine();
   }, [stop]);
@@ -210,5 +211,5 @@ export function useMinuteVoice() {
     return null;
   }, []);
 
-  return { enabled, setVoiceEnabled, playing, speak, stop, readViseme };
+  return { enabled, setVoiceEnabled, playing, isSpeaking, speak, stop, readViseme };
 }

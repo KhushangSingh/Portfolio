@@ -160,7 +160,8 @@ export default function BayWindowZone({ onCloseZone }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
       onMouseMove={handleMouseMove}
-      className="bay-curtain-view fixed inset-0 w-screen h-screen z-[9990] overflow-hidden select-none bg-black flex flex-col justify-end"
+      data-night={isDark || undefined}
+      className="bay-curtain-view fixed inset-0 z-[9990] overflow-hidden select-none bg-black flex flex-col justify-end"
     >
       {/* ==============================================================
           FULL-SCREEN HIGH-RESOLUTION PANORAMIC SCENERY (EDGE-TO-EDGE)
@@ -262,16 +263,19 @@ export default function BayWindowZone({ onCloseZone }) {
 
       <div className="bay-curtain-rail" aria-hidden="true" />
       {['left', 'right'].map((side) => (
-        <button key={side} type="button" aria-label={`Pull ${side} curtain`} data-side={side}
-          className="bay-drape" data-closing={closing || undefined} data-pulling={pull?.side === side || undefined}
-          style={{ '--curtain-pull': `${pull?.side === side ? pull.offset : 0}px` }}
-          onPointerDown={(event) => startPull(event, side)} onPointerMove={movePull}
-          onPointerUp={(event) => endPull(event)} onPointerCancel={(event) => endPull(event, true)}
-          onLostPointerCapture={(event) => endPull(event, true)}
-          onClick={() => { if (!skipClick.current) closeCurtains(); }}>
-          <span className="bay-drape-rings" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</span>
-          <span className="bay-drape-fabric" aria-hidden="true" />
-        </button>
+        <React.Fragment key={side}>
+          <div className="bay-curtain-sheer" data-side={side} aria-hidden="true" />
+          <button type="button" aria-label={`Pull ${side} curtain`} data-side={side}
+            className="bay-drape" data-closing={closing || undefined} data-pulling={pull?.side === side || undefined}
+            style={{ '--curtain-pull': `${pull?.side === side ? pull.offset : 0}px` }}
+            onPointerDown={(event) => startPull(event, side)} onPointerMove={movePull}
+            onPointerUp={(event) => endPull(event)} onPointerCancel={(event) => endPull(event, true)}
+            onLostPointerCapture={(event) => endPull(event, true)}
+            onClick={(event) => { if (event.detail === 0 || !skipClick.current) closeCurtains(); }}>
+            <span className="bay-drape-fabric" aria-hidden="true" />
+            <span className="bay-drape-tie" aria-hidden="true" />
+          </button>
+        </React.Fragment>
       ))}
 
       {/* ==============================================================

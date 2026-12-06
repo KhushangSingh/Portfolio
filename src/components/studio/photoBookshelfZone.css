@@ -119,7 +119,7 @@
   transform-style: preserve-3d;
 }
 
-.photo-book-volume, .photo-book-front, .photo-book-edge, .photo-book-paper, .photo-shelf-toy, .photo-shelf-crop, .photo-book-cloth {
+.photo-book-volume, .photo-book-front, .photo-book-edge, .photo-book-paper, .photo-shelf-crop, .photo-book-cloth {
   position: absolute;
   inset: 0;
 }
@@ -163,8 +163,6 @@
 
 .photo-book-paper { right: calc(var(--book-edge) / -2); left: auto; transform: rotateY(90deg); }
 .photo-shelf-crop { display: block; background-repeat: no-repeat; pointer-events: none; }
-.photo-shelf-toy { cursor: grab; touch-action: none; filter: drop-shadow(0 14px 13px #0008); }
-.photo-shelf-toy[data-grabbing] { cursor: grabbing; }
 
 .photo-shelf-caption {
   position: absolute;
@@ -187,8 +185,6 @@
 
 .photo-shelf-caption h2 { font-size: 1.05rem; font-weight: 780; }
 .photo-shelf-caption p { font-size: .75rem; color: #efcebb; }
-.photo-shelf-drag-modes { display: flex; gap: .25rem; }
-.photo-shelf-caption button[aria-pressed="true"] { background: #a9421b; }
 
 @media (max-aspect-ratio: 16 / 9) {
   .photo-shelf-pan { display: flex; }

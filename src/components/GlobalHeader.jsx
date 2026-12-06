@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { useMusic } from '../context/MusicContext';
-import { designData, findCaseStudy } from '../constants/data';
+import { findCaseStudy } from '../constants/data';
 import { LampPullRope } from './LampPullRope';
 
 const GlobalHeader = () => {
@@ -12,7 +12,7 @@ const GlobalHeader = () => {
   const location = useLocation();
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const { isDark, isBulbBroken } = useTheme();
-  const { isPlaying, isPastHero, handleHeaderPlayClick } = useMusic();
+  const { activeTrack, isPlaying, isPastHero, handleHeaderPlayClick } = useMusic();
   const [textIndex, setTextIndex] = useState(0);
   const [isStudioZoneOpen, setIsStudioZoneOpen] = useState(false);
   const [isMonitorOpen, setIsMonitorOpen] = useState(false);
@@ -178,8 +178,6 @@ const GlobalHeader = () => {
     }, 2300);
   };
 
-  const songName = designData.favoriteMusic.title;
-
   // Alternate text between "Now Playing" and the song title while music is playing
   useEffect(() => {
     if (!isPlaying) {
@@ -213,7 +211,7 @@ const GlobalHeader = () => {
     ? 'Play Music' 
     : textIndex === 0 
       ? 'Now Playing' 
-      : songName;
+      : activeTrack.title;
 
   const isSongName = isPlaying && textIndex !== 0;
   // Individually calibrated widths so "Play Music" and "Now Playing" are 100% visible with zero truncation,
@@ -241,7 +239,10 @@ const GlobalHeader = () => {
           id="khushang-bulb-button"
           onClick={() => {
             window.dispatchEvent(new CustomEvent('close-studio-zone'));
-            if (location.pathname !== '/') {
+            if (path === '/projects') {
+              if (location.state?.fromArchiveTeaser) navigate(-1);
+              else navigate('/#projects', { replace: true });
+            } else if (location.pathname !== '/') {
               navigate('/');
             } else {
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -453,6 +454,7 @@ const GlobalHeader = () => {
                 data-cursor={isPlaying ? "PAUSE" : "PLAY"}
                 className={`${glassBase} ${musicGlassStyle} px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1.5 select-none cursor-pointer hover:scale-105 active:scale-95 group shadow-sm overflow-hidden`}
                 aria-label={isPlaying ? 'Pause music' : 'Play music'}
+                title={activeTrack.title}
               >
                 {/*
                   Dynamic width text slot:
@@ -491,7 +493,7 @@ const GlobalHeader = () => {
             </motion.div>
           )}
         </AnimatePresence>
-        {!isMonitorOpen && ((path === '/' && (isPastHero || isStudioZoneOpen)) || path === '/summary' || findCaseStudy(path))
+        {!isMonitorOpen && ((path === '/' && (isPastHero || isStudioZoneOpen)) || ['/summary', '/projects'].includes(path) || findCaseStudy(path))
           && <MinuteChatButton />}
       </div>
     </header>

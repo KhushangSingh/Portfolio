@@ -1,5 +1,5 @@
 import { lines } from './minuteNarration';
-import { designData } from '../../constants/data';
+import { designData, findCaseStudy } from '../../constants/data';
 import { OTAKU_CIRCLE_CASE_STUDY } from '../../constants/otakuCircle';
 
 export const destinations = {
@@ -20,7 +20,7 @@ export const tourStops = [
   { destination: destinations.hero, title: 'Meet Khushang', id: 'tourHero' },
   { destination: destinations.process, title: 'Design process', id: 'process' },
   { destination: destinations.work, progress: 0.12, title: 'OtakuCircle', id: 'otaku' },
-  { destination: destinations.work, progress: 0.46, title: 'McDelivery Redesign', id: 'tourMcDelivery' },
+  { destination: destinations.work, progress: 0.46, title: findCaseStudy('/work/mcdelivery').title, id: 'tourMcDelivery' },
   { destination: destinations.work, progress: 0.79, title: 'ClanForge', id: 'tourClanForge' },
   { destination: destinations.archive, title: 'Project archive', id: 'projects' },
   { destination: destinations.tools, title: destinations.tools.label, id: 'credentials' },
@@ -28,7 +28,7 @@ export const tourStops = [
   { destination: destinations.beyond, title: 'Beyond Designing', id: 'moodboard' },
   { destination: destinations.studio, title: 'The studio', id: 'studio' },
   { destination: destinations.contact, title: 'Get in touch', id: 'contact' },
-].map((stop) => ({ ...stop, text: lines[stop.id], kind: 'section' }));
+].map((stop) => ({ ...stop, text: lines[stop.id], clip: stop.id, kind: 'section' }));
 
 export const welcome = {
   text: 'Hi! Ask me about the work here or take a quick tour.',
@@ -66,7 +66,8 @@ export function answerQuestion(question, previousProject) {
 
   const normalized = normalize(question);
   const plainQuestion = removeAccents(question);
-  const namedProject = projectNames.find(({ name }) => normalized.includes(name))?.project;
+  const namedProject = projectNames.find(({ name }) => normalized.includes(name))?.project
+    ?? projects.find(({ caseStudy }) => caseStudy && normalized.includes(normalize(caseStudy.split('/').at(-1))));
   const followUp = /^(and |what about )|\b(it|its|that|he|the project)\b/i.test(plainQuestion)
     && /\b(tools?|built|made|work|used|figma|react|design|tech|stack|role|live|source|code|long|timeline)\b/i.test(plainQuestion);
   const isAboutProject = !/\b(resume|cv|contact|email|hire)\b/i.test(plainQuestion);

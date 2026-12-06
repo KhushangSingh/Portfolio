@@ -3,106 +3,104 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  min-height: clamp(29rem, 48vw, 36rem);
-  overflow: hidden;
-  background: #e15826;
+  min-height: max(100svh, 34rem);
 }
 
-.dark .archive-teaser { background-color: #a83715; }
-
-.archive-teaser::before,
-.archive-teaser::after {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  content: '';
+.archive-teaser-content {
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding: 1rem;
+  text-align: center;
 }
 
-.archive-teaser::before {
-  background-image:
-    radial-gradient(circle, rgb(86 25 11 / 35%) 0.7px, transparent 1.1px),
-    repeating-radial-gradient(ellipse at 0 100%, transparent 0 37px, rgb(255 223 181 / 22%) 38px 39px, transparent 40px 67px);
-  background-size: 7px 7px, 100% 110%;
-}
-
-.archive-teaser::after {
-  opacity: .48;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.68'/%3E%3C/svg%3E");
+.archive-teaser-content h2 {
+  font-size: clamp(2rem, 4vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.045em;
 }
 
 .archive-teaser-button {
-  position: relative;
-  z-index: 2;
+  display: inline-flex;
+  align-items: center;
   min-height: 48px;
   padding: .75rem 1.4rem;
   border-radius: 12px;
-  color: #2d170e;
-  background: #fff1df;
-  box-shadow: 0 8px 20px rgb(32 15 9 / 24%);
+  color: #fff;
+  background: #171717;
   font-weight: 800;
 }
 
-.archive-teaser-button:hover { background: #fff8f0; }
-.archive-teaser-button:focus-visible {
-  z-index: 4;
-  outline: 2px solid #fff1df;
-  outline-offset: 4px;
-}
+.dark .archive-teaser-button { color: #171717; background: #f5f5f5; }
+.archive-teaser-button:hover { opacity: .85; }
+.archive-teaser-button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 
 .archive-teaser-layer {
   position: absolute;
   inset: 0;
+  translate: 0 calc(var(--archive-shift, 0) * var(--archive-travel));
   pointer-events: none;
+}
+
+.archive-teaser-layer[data-depth="far"] {
+  --archive-travel: min(3.5svh, 34px);
+  --thumb-width: min(15%, 23svh, 14rem);
+}
+
+.archive-teaser-layer[data-depth="middle"] {
+  --archive-travel: min(6svh, 56px);
+  --thumb-width: min(20%, 31svh, 18rem);
+}
+
+.archive-teaser-layer[data-depth="near"] {
+  --archive-travel: min(9svh, 82px);
+  --thumb-width: min(26%, 38svh, 24rem);
 }
 
 .archive-teaser-thumbnail {
   position: absolute;
-  top: var(--thumb-top, 50%);
-  left: var(--thumb-left, 50%);
+  top: var(--thumb-top);
+  left: var(--thumb-left);
+  display: block;
   width: var(--thumb-width);
-  aspect-ratio: 16 / 10;
+  height: auto;
   translate: -50% -50%;
-  rotate: var(--thumb-turn, 0deg);
-  overflow: hidden;
-  border-radius: clamp(8px, 1.3vw, 16px);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 24%);
+  rotate: var(--thumb-turn);
+  border-radius: clamp(6px, 1vw, 12px);
+  box-shadow: 0 .55rem 1.4rem rgb(0 0 0 / 23%);
 }
 
-.archive-teaser-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 12%; --thumb-top: 20%; --thumb-turn: -10deg; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 61%; --thumb-top: 22%; --thumb-turn: 8deg; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 12%; --thumb-top: 80%; --thumb-turn: -8deg; }
+[data-depth="far"] .archive-teaser-thumbnail:nth-child(4) { --thumb-left: 88%; --thumb-top: 82%; --thumb-turn: 10deg; }
 
-.archive-teaser-layer[data-depth="far"] { z-index: 0; --thumb-width: clamp(6rem, 16%, 13rem); }
-.archive-teaser-layer[data-depth="middle"] { z-index: 1; --thumb-width: clamp(8rem, 22%, 18rem); }
-.archive-teaser-layer[data-depth="near"] { z-index: 3; --thumb-width: clamp(10rem, 29%, 24rem); }
+[data-depth="middle"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 34%; --thumb-top: 17%; --thumb-turn: -7deg; }
+[data-depth="middle"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 86%; --thumb-top: 19%; --thumb-turn: 9deg; }
+[data-depth="middle"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 34%; --thumb-top: 83%; --thumb-turn: -9deg; }
 
-[data-depth="far"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 9%; --thumb-top: 24%; --thumb-turn: -11deg; }
-[data-depth="far"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: calc(50% - 4rem); --thumb-top: 46%; --thumb-turn: 9deg; }
-[data-depth="far"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 5%; --thumb-top: 79%; --thumb-turn: -7deg; }
-[data-depth="far"] .archive-teaser-thumbnail:nth-child(4) { --thumb-left: 87%; --thumb-top: 79%; --thumb-turn: 11deg; }
+[data-depth="near"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 16%; --thumb-top: 51%; --thumb-turn: -8deg; }
+[data-depth="near"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 84%; --thumb-top: 50%; --thumb-turn: 8deg; }
+[data-depth="near"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 61%; --thumb-top: 78%; --thumb-turn: -5deg; }
 
-[data-depth="middle"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 31%; --thumb-top: 18%; --thumb-turn: -7deg; }
-[data-depth="middle"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 91%; --thumb-top: 24%; --thumb-turn: 10deg; }
-[data-depth="middle"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 25%; --thumb-top: 85%; --thumb-turn: -9deg; }
+@media (max-width: 40rem) {
+  .archive-teaser { min-height: max(100svh, clamp(55rem, 205vw, 66rem)); }
+  .archive-teaser-content { translate: 0 2%; }
 
-[data-depth="near"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 13%; --thumb-top: 54%; --thumb-turn: -8deg; }
-[data-depth="near"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 87%; --thumb-top: 53%; --thumb-turn: 8deg; }
-[data-depth="near"] .archive-teaser-thumbnail:nth-child(3) {
-  --thumb-left: calc(50% + var(--thumb-width) / 2 + clamp(2.5rem, 4.5vw, 3.75rem));
-  --thumb-top: 74%;
-  --thumb-turn: -5deg;
-}
+  .archive-teaser-layer[data-depth="far"] { --archive-travel: 13px; --thumb-width: min(33%, 10.5rem); }
+  .archive-teaser-layer[data-depth="middle"] { --archive-travel: 24px; --thumb-width: min(39%, 12rem); }
+  .archive-teaser-layer[data-depth="near"] { --archive-travel: 34px; --thumb-width: min(40%, 12.5rem); }
 
-@media (max-width: 640px) {
-  .archive-teaser { min-height: 30rem; }
-  .archive-teaser-layer[data-depth="far"] { --thumb-width: 30%; }
-  .archive-teaser-layer[data-depth="middle"] { --thumb-width: 43%; }
-  .archive-teaser-layer[data-depth="near"] { --thumb-width: 54%; }
-  [data-depth="near"] .archive-teaser-thumbnail:nth-child(1) { --thumb-top: 40%; }
-  [data-depth="near"] .archive-teaser-thumbnail:nth-child(2) { --thumb-top: 68%; }
-  [data-depth="near"] .archive-teaser-thumbnail:nth-child(3) { --thumb-top: 79%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .archive-teaser-layer { transform: none !important; }
+  [data-depth="far"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 22%; --thumb-top: 9%; }
+  [data-depth="far"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 24%; --thumb-top: 21%; }
+  [data-depth="far"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 22%; --thumb-top: 66%; }
+  [data-depth="far"] .archive-teaser-thumbnail:nth-child(4) { --thumb-left: 78%; --thumb-top: 85%; }
+  [data-depth="middle"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 74%; --thumb-top: 11%; }
+  [data-depth="middle"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 77%; --thumb-top: 23.5%; }
+  [data-depth="middle"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 73%; --thumb-top: 69%; }
+  [data-depth="near"] .archive-teaser-thumbnail:nth-child(1) { --thumb-left: 24%; --thumb-top: 37%; }
+  [data-depth="near"] .archive-teaser-thumbnail:nth-child(2) { --thumb-left: 75%; --thumb-top: 38%; }
+  [data-depth="near"] .archive-teaser-thumbnail:nth-child(3) { --thumb-left: 27%; --thumb-top: 85%; }
 }

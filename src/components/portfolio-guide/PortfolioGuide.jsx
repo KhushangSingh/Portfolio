@@ -10,6 +10,7 @@ import { mascotName } from './mascotIdentity';
 import { useMinuteVoice } from './minuteVoice';
 import { useMinuteNarration } from './useMinuteNarration';
 import { useMascotFlight } from './useMascotFlight';
+import { useClanForgeSign } from './useClanForgeSign';
 import { preloadMinuteClip } from './minuteClips';
 import { playSoundEffect } from '../../utils/soundEffects';
 import './portfolioGuide.css';
@@ -70,7 +71,7 @@ export default function PortfolioGuide() {
   const [tourIndex, setTourIndex] = useState(-1);
   const [pose, setPose] = useState('idle');
   const [listening, setListening] = useState(false);
-  const [studioControlsOpen, setStudioControlsOpen] = useState(false);
+  const [studioZone, setStudioZone] = useState(null);
   const [actorHovered, setActorHovered] = useState(false);
   const [actorFocused, setActorFocused] = useState(false);
   const [hasUserGesture, setHasUserGesture] = useState(() => Boolean(navigator.userActivation?.hasBeenActive));
@@ -81,7 +82,7 @@ export default function PortfolioGuide() {
   const [contactCheer, setContactCheer] = useState(null);
   const [contactSent, setContactSent] = useState(false);
   const contactInteraction = useRef({ hasInteracted: false, lastInteractionTime: 0 });
-  const { enabled: voiceEnabled, setVoiceEnabled, playing, speak, stop: stopSpeaking, readViseme } = useMinuteVoice();
+  const { enabled: voiceEnabled, setVoiceEnabled, playing, isSpeaking, speak, stop: stopSpeaking, readViseme } = useMinuteVoice();
   const launcher = useRef(null);
   const actor = useRef(null);
   const guideTitle = useRef(null);
@@ -98,13 +99,16 @@ export default function PortfolioGuide() {
   const stop = tourStops[tourIndex];
   const arrivedAtStop = tourActive && tourCue?.stop === stop;
   const path = location.pathname.replace(/\/+$/, '') || '/';
+  const teamSign = useClanForgeSign(path === '/work/clanforge' && !isLoading && mascot !== 'stopped' && mascot !== 'leaving');
+  const caseProp = path === OTAKU_CIRCLE_CASE_STUDY ? 'popcorn' : path === '/work/mcdelivery' ? 'delivery' : undefined;
+  const studioControlsOpen = ['monitor', 'bookshelf', 'vinyl'].includes(studioZone);
   const heroLanding = path === '/' && !location.hash;
   const guideActive = mascot === 'entering' || mascot === 'active';
   const followsContact = path === '/' && (guideActive || mascot === 'waiting') && !isLoading && !isOpen && !studioControlsOpen;
   const editing = followsContact ? contactEditing : null;
   const inIntro = !editing && heroLanding && introStage !== 'waiting' && introStage !== 'done';
   const introNote = inIntro ? introNotes[introStage] : null;
-  const actorVisible = inIntro || guideActive || mascot === 'leaving' || Boolean(editing);
+  const actorVisible = inIntro || guideActive || mascot === 'leaving' || Boolean(editing || teamSign && !isOpen);
   const changeTopic = useCallback(() => {
     clearTimeout(reactionTimer.current);
     clearTimeout(timer.current);
@@ -113,19 +117,27 @@ export default function PortfolioGuide() {
     return stopSpeaking();
   }, [stopSpeaking]);
   const activation = reaction === activationNote ? activationNote : null;
-  const cue = useMinuteNarration(path,
-    !guideActive || isOpen || isLoading || studioControlsOpen || tourActive || Boolean(editing || activation),
-    changeTopic, reaction?.id === 'bow', contactSent);
-  const note = studioControlsOpen || editing
+  const cue = useMinuteNarration({
+    path,
+    hash: location.hash,
+    quiet: !guideActive || isOpen || isLoading || tourActive || Boolean(editing || activation),
+    onChange: changeTopic,
+    isSpeaking,
+    holdSection: Boolean(studioZone) || reaction?.id === 'bow',
+    contactSent,
+  });
+  const note = editing
     ? null
     : activation || (!isOpen ? introNote || (guideActive ? reaction || cue : null) : null);
   const cheer = editing?.celebration && contactCheer?.request === editing.celebration ? contactCheer : null;
-  const dialogue = tourActive ? (arrivedAtStop ? stop : null) : cheer || note;
+  const dialogue = tourActive ? (arrivedAtStop ? tourCue.dialogue : null) : cheer || note;
   const introDialogue = dialogue === introNote ? introNote : null;
-  const animateMouth = Boolean(dialogue && playing === dialogue.id);
+  const sayingHurry = playing === interruption.clip;
+  const caption = sayingHurry ? interruption.text : note?.text;
+  const animateMouth = Boolean(dialogue && (playing === dialogue.id || sayingHurry));
   const canSpeak = hasUserGesture || Boolean(navigator.userActivation?.hasBeenActive);
   const floatingIdle = mascot === 'active' && !dialogue && !playing && !tourActive && !inIntro
-    && !isLoading && !isOpen && !editing && !studioControlsOpen;
+    && !isLoading && !isOpen && !editing && !studioControlsOpen && !teamSign;
   const celebrateContact = useCallback((request) => {
     setContactCheer({ request, id: 'contactCheer', text: lines.contactCheer });
   }, []);
@@ -139,13 +151,15 @@ export default function PortfolioGuide() {
     roaming: floatingIdle,
     cue: tourActive ? (arrivedAtStop ? tourCue : null) : editing || reaction ? null : cue,
     activating: Boolean(activation),
-    noteText: note?.text,
+    noteText: caption,
     editing,
     onCelebrate: celebrateContact,
   });
 
   useEffect(() => {
-    if (path === '/' && voiceEnabled) preloadMinuteClip('contactCheer');
+    if (!voiceEnabled) return;
+    preloadMinuteClip(interruption.clip);
+    if (path === '/') preloadMinuteClip('contactCheer');
   }, [path, voiceEnabled]);
 
   useEffect(() => {
@@ -319,14 +333,16 @@ export default function PortfolioGuide() {
     let startSpeech;
     function narrate() {
       if (document.hidden || document.querySelector('[aria-modal="true"]')) return;
-      if (dialogue.kind === 'detail' && anchoredDetails.has(dialogue.id) && actor.current?.dataset.pose === 'fly') {
+      if (!dialogue.interrupted && dialogue.kind === 'detail' && anchoredDetails.has(dialogue.id) && actor.current?.dataset.pose === 'fly') {
         startSpeech = setTimeout(narrate, 120);
         return;
       }
-      speak(dialogue.text, dialogue.id, dialogue.id, dialogue.interrupted ? interruption : undefined);
+      const clip = dialogue.kind ? dialogue.clip : dialogue.id;
+      speak(dialogue.text, clip, dialogue.id, dialogue.interrupted ? interruption : undefined);
     }
     const delay = dialogue === activationNote ? projectionDuration.enter - 80 : dialogue.kind ? 0 : 180;
-    startSpeech = setTimeout(narrate, delay);
+    if (delay) startSpeech = setTimeout(narrate, delay);
+    else narrate();
     return () => {
       clearTimeout(startSpeech);
       stopSpeaking();
@@ -334,11 +350,9 @@ export default function PortfolioGuide() {
   }, [canSpeak, dialogue, cheer, introDialogue, isLoading, speak, stopSpeaking, voiceEnabled]);
 
   useEffect(() => {
-    const openMonitor = () => setStudioControlsOpen(true);
-    const openStudioControls = (event) => {
-      if (event.detail === 'bookshelf' || event.detail === 'vinyl') setStudioControlsOpen(true);
-    };
-    const closeStudioControls = () => setStudioControlsOpen(false);
+    const openMonitor = () => setStudioZone('monitor');
+    const openStudioControls = (event) => setStudioZone(event.detail);
+    const closeStudioControls = () => setStudioZone(null);
     window.addEventListener('monitor-view-open', openMonitor);
     window.addEventListener('monitor-view-close', closeStudioControls);
     window.addEventListener('studio-zone-open', openStudioControls);
@@ -437,7 +451,7 @@ export default function PortfolioGuide() {
 
   function visitStop(index) {
     clearTimeout(tourArrivalTimer.current);
-    changeTopic();
+    const interrupted = changeTopic();
     setIntroStage('done');
     if (!guideActive) setMascot('entering');
     setTourCue(null);
@@ -450,7 +464,7 @@ export default function PortfolioGuide() {
       tourArrivalTimer.current = null;
       const heading = target.matches('h1,h2,h3') ? target : target.querySelector('h1,h2,h3');
       setTourCue({
-        stop: next, id: 'tour', kind: 'section',
+        stop: next, dialogue: interrupted ? { ...next, interrupted } : next, id: 'tour', kind: 'section',
         target: next.progress === undefined && heading ? heading : target,
         side: index % 2 ? 'right' : 'left',
       });
@@ -541,7 +555,8 @@ export default function PortfolioGuide() {
                       <span className="minute-clock-case" aria-hidden="true">
                         <span /><span /><span /><span /><span /><span />
                       </span>
-                      <ClockActorPortrait pose={currentPose} animate={animateMouth} readViseme={readViseme} watchCursor={floatingIdle} />
+                      <ClockActorPortrait pose={teamSign && !animateMouth ? 'present' : currentPose} animate={animateMouth}
+                        readViseme={readViseme} watchCursor={floatingIdle} prop={caseProp} sign={teamSign || undefined} />
                     </span>
                   </span>
                 </span>
@@ -551,14 +566,14 @@ export default function PortfolioGuide() {
           </>
         )}
         {note && (
-          <div role="status" className="clock-guide-note" data-compact={note.text.length <= 34 || undefined} key={note.id}>
-            {note.text}
+          <div role="status" className="clock-guide-note" data-compact={caption.length <= 34 || undefined} key={note.id}>
+            {caption}
           </div>
         )}
       </div>
       {note?.kind === 'detail' && !anchoredDetails.has(note.id) && !note.target?.matches('[data-minute-avoid]') && (
-        <div className="clock-guide-transit" data-compact={note.text.length <= 34 || undefined} aria-hidden="true" key={note.id}>
-          {note.text}
+        <div className="clock-guide-transit" data-compact={caption.length <= 34 || undefined} aria-hidden="true" key={note.id}>
+          {caption}
         </div>
       )}
       <div className="clock-guide-dock">
