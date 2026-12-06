@@ -33,7 +33,7 @@ export function RelatedCaseStudies({ current }) {
       <div className="case-study-related-links">
         {projects.map(({ title, caseStudy, image }) => (
           <Link key={caseStudy} to={caseStudy} className="case-study-related-project" onClick={() => playSoundEffect('select')}>
-            <AppleBrowserMockup src={image} alt="">
+            <AppleBrowserMockup src={image} alt="" className="case-study-related-browser">
               <span className="case-study-related-overlay">
                 <span className="case-study-related-label">{title}</span>
               </span>

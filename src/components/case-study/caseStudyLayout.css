@@ -91,12 +91,33 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: clamp(.8rem, 2.5vw, 1.5rem);
+  container-type: inline-size;
 }
 
 .case-study-related-project {
   display: block;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
+  justify-self: center;
   border-radius: .75rem;
+}
+
+.case-study-related-browser { width: fit-content; max-width: 100%; }
+
+.case-study-related-browser > .relative {
+  width: fit-content;
+  max-width: 100%;
+  height: 25cqw;
+}
+
+.case-study-related-browser > .relative > img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .case-study-related-overlay {
@@ -159,6 +180,7 @@
 
 @media (max-width: 30rem) {
   .case-study-related-links { grid-template-columns: minmax(0, 1fr); }
+  .case-study-related-browser > .relative { height: 50cqw; }
 }
 
 @media (min-width: 62rem) and (max-height: 38rem) {
