@@ -113,8 +113,10 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
 
   // Target inset dimensions for the orange box (attached to bottom edge of visible screen)
   const targetWidth = isMobile
-    ? Math.max(300, windowSize.w - 24)
+    ? Math.min(windowSize.w, Math.max(300, windowSize.w - 24))
     : Math.min(1280, windowSize.w - 64);
+  // Size the cards to the inset panel's content width, including its two 1px side borders.
+  const cardStageWidth = targetWidth - 2;
 
   const topClearance = isMobile ? 60 : 84;
   const initialHeight = windowSize.h; // Full screen height when boxEase = 0
@@ -226,7 +228,8 @@ export default function SelectedWorksShowcase({ onProjectClick, previewsEnabled 
                 Maintains equal space above and below the card stack
                 inside the orange box.
                 ============================================================== */}
-            <div className="relative flex-1 w-full flex items-center justify-center p-3 sm:p-5 md:p-6 pb-5 sm:pb-7">
+            <div className="relative flex-1 max-w-full flex items-center justify-center p-3 sm:p-5 md:p-6 pb-5 sm:pb-7"
+              style={{ width: `${cardStageWidth}px` }}>
               
               <div className="relative w-full max-w-[1320px] px-3 sm:px-6 md:px-8 flex items-center justify-center">
                 
